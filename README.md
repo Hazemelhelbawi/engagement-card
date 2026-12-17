@@ -38,8 +38,8 @@ No time is shown until you add one. Set `timeLabel` in `src/config/event.ts`, fo
 
 Use the existing guest-list spreadsheet (private — no link sharing):
 
-- **URL:** https://docs.google.com/spreadsheets/d/1ACo6fV89WzMz5sRvxSlYWwnXyd7-JEmHIP1sSfDoxZQ/edit  
-- **ID:** `1ACo6fV89WzMz5sRvxSlYWwnXyd7-JEmHIP1sSfDoxZQ`
+- **URL:** https://docs.google.com/spreadsheets/d/1qMk26nzDb2L6K1slDIKoUokl0ryupxudxVxvryWhCvM/edit  
+- **ID:** `1qMk26nzDb2L6K1slDIKoUokl0ryupxudxVxvryWhCvM`
 
 The site never receives this ID. Only the Apps Script project bound to that sheet stores it.
 
@@ -60,12 +60,38 @@ The site never receives this ID. Only the Apps Script project bound to that shee
    node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
    ```
 
-   Optional before `setup`: set `SPREADSHEET_ID` to `1ACo6fV89WzMz5sRvxSlYWwnXyd7-JEmHIP1sSfDoxZQ` if you run `setup` without the spreadsheet open. When the script is bound to the sheet (normal case), `setup` writes this ID for you.
+   Optional before `setup`: set `SPREADSHEET_ID` to `1qMk26nzDb2L6K1slDIKoUokl0ryupxudxVxvryWhCvM` if you run `setup` without the spreadsheet open. When the script is bound to the sheet (normal case), `setup` writes this ID for you.
 
 5. Save (**Ctrl+S**). In the toolbar function dropdown, choose **`setup`**, click **Run**, and approve spreadsheet permissions.
 6. Return to the spreadsheet. You should see **RSVP Submissions** and **Instagram Accounts** with header rows. `_ledger` is created and hidden. `setup` only adds sheets/headers that are missing — it does **not** delete existing RSVP rows. An empty default **Sheet1** is removed when safe.
 
 `setup` saves `SPREADSHEET_ID` in script properties so deployed web-app calls use `openById` even when there is no active spreadsheet.
+
+### If **Extensions → Apps Script** shows “Sorry, unable to open the file”
+
+This is a Google Drive / account / browser issue, not the invitation website. Use a **standalone** Apps Script project instead (same `Code.gs`, same spreadsheet).
+
+**Check first**
+
+1. Open the spreadsheet while signed in as the **owner** (not “Viewer”). The account icon in the top-right must be the one that created the file.
+2. Try an **Incognito / private** window with only that Google account, or another browser. Disable ad blockers for `google.com` / `script.google.com`.
+3. Confirm the sheet opens normally at the URL — not “Request access” or read-only.
+
+**Standalone setup (recommended workaround)**
+
+1. Go to [script.google.com](https://script.google.com) → **New project**.
+2. Replace the default code with the full contents of `apps-script/Code.gs` from this repo. Save.
+3. **Project Settings** (gear) → **Script properties** → add **both** properties **before** running `setup`:
+
+   | Property | Value |
+   | --- | --- |
+   | `SHARED_SECRET` | Same long random string you will use as `APPS_SCRIPT_SECRET` on Vercel / `.env.local` |
+   | `SPREADSHEET_ID` | `1qMk26nzDb2L6K1slDIKoUokl0ryupxudxVxvryWhCvM` |
+
+4. In the function dropdown, choose **`setup`** → **Run**. Approve access to Google Sheets when asked. This creates **RSVP Submissions**, **Instagram Accounts**, and hidden **`_ledger`** on that spreadsheet only (no existing RSVP rows are deleted).
+5. Continue with **§3 Deploy the web app** below from this same Apps Script project.
+
+You do **not** need the script “bound” inside the sheet menu for production: the web app uses `SPREADSHEET_ID` + `openById`.
 
 ## 3. Deploy the web app
 

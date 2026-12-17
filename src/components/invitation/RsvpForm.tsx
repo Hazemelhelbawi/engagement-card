@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { eventConfig } from "@/config/event";
-import { formatHandle } from "@/lib/instagram";
+import { formatDisplayName, formatHandle, instagramProfileUrl } from "@/lib/instagram";
 import { messageFor } from "@/lib/messages";
 import type { RsvpRecord } from "@/types/rsvp";
 
@@ -15,10 +15,23 @@ function readStoredReply(): RsvpRecord | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<RsvpRecord>;
     if (typeof parsed.primaryInstagram !== "string" || typeof parsed.totalAttendees !== "number") return null;
+    const primaryInstagram = parsed.primaryInstagram;
     return {
       id: typeof parsed.id === "string" ? parsed.id : "",
-      primaryInstagram: parsed.primaryInstagram,
+      primaryName: typeof parsed.primaryName === "string" ? parsed.primaryName : "",
+      primaryInstagram,
+      primaryInstagramUrl:
+        typeof parsed.primaryInstagramUrl === "string"
+          ? parsed.primaryInstagramUrl
+          : instagramProfileUrl(primaryInstagram),
+      guestName: typeof parsed.guestName === "string" ? parsed.guestName : null,
       guestInstagram: typeof parsed.guestInstagram === "string" ? parsed.guestInstagram : null,
+      guestInstagramUrl:
+        typeof parsed.guestInstagramUrl === "string"
+          ? parsed.guestInstagramUrl
+          : parsed.guestInstagram
+            ? instagramProfileUrl(parsed.guestInstagram)
+            : null,
       hasPlusOne: parsed.hasPlusOne === true,
       totalAttendees: parsed.totalAttendees,
       submittedAt: typeof parsed.submittedAt === "string" ? parsed.submittedAt : "",
@@ -39,8 +52,10 @@ function ensureIdempotencyKey() {
 export function RsvpForm({ dateFull }: { dateFull: string }) {
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState<RsvpRecord | null>(null);
-  const [primary, setPrimary] = useState("");
-  const [guest, setGuest] = useState("");
+  const [primaryName, setPrimaryName] = useState("");
+  const [primaryLink, setPrimaryLink] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestLink, setGuestLink] = useState("");
   const [plusOne, setPlusOne] = useState<"yes" | "no" | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -67,9 +82,11 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idempotencyKey: ensureIdempotencyKey(),
-          primaryInstagram: primary,
+          primaryName,
+          primaryInstagram: primaryLink,
           hasPlusOne: plusOne === "yes",
-          guestInstagram: plusOne === "yes" ? guest : null,
+          guestName: plusOne === "yes" ? guestName : null,
+          guestInstagram: plusOne === "yes" ? guestLink : null,
         }),
       });
       const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; submission?: RsvpRecord } | null;
@@ -98,8 +115,28 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
       <div className="success-card" role="status">
         <p className="eyebrow">Attendance confirmed</p>
         <h3>We will be saving {saved.totalAttendees === 1 ? "your place" : "your places"}.</h3>
+        <p className="success-name">{formatDisplayName(saved.primaryName)}</p>
         <p className="success-handle">{formatHandle(saved.primaryInstagram)}</p>
-        {saved.guestInstagram ? <p className="success-guest">with {formatHandle(saved.guestInstagram)}</p> : <p className="success-guest">Just you</p>}
+        <p className="success-link">
+          <a href={saved.primaryInstagramUrl} target="_blank" rel="noopener noreferrer">
+            {saved.primaryInstagramUrl}
+          </a>
+        </p>
+        {saved.guestInstagram ? (
+          <>
+            <p className="success-guest">with {formatDisplayName(saved.guestName)}</p>
+            <p className="success-handle">{formatHandle(saved.guestInstagram)}</p>
+            {saved.guestInstagramUrl ? (
+              <p className="success-link">
+                <a href={saved.guestInstagramUrl} target="_blank" rel="noopener noreferrer">
+                  {saved.guestInstagramUrl}
+                </a>
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <p className="success-guest">Just you</p>
+        )}
         <p className="success-count">
           {saved.totalAttendees} {saved.totalAttendees === 1 ? "person" : "people"} from this reply
         </p>
@@ -117,21 +154,37 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
   return (
     <form className="rsvp-form" onSubmit={onSubmit} noValidate>
       <div className="field">
-        <label htmlFor="primary-instagram">Instagram username</label>
+        <label htmlFor="primary-name">Your full name</label>
+        <input
+          id="primary-name"
+          name="primaryName"
+          placeholder="Full name"
+          autoComplete="name"
+          maxLength={80}
+          value={primaryName}
+          onChange={(event) => setPrimaryName(event.target.value)}
+          required
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="primary-instagram">Your Instagram profile link</label>
         <input
           id="primary-instagram"
           name="primaryInstagram"
-          placeholder="@username"
+          type="url"
+          inputMode="url"
+          placeholder="https://www.instagram.com/username"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          maxLength={40}
-          value={primary}
-          onChange={(event) => setPrimary(event.target.value)}
-          aria-invalid={Boolean(error) && !primary.trim()}
+          maxLength={200}
+          value={primaryLink}
+          onChange={(event) => setPrimaryLink(event.target.value)}
+          aria-invalid={Boolean(error) && !primaryLink.trim()}
           required
         />
-        <p className="field-hint">This is the Instagram account the invitation was sent to.</p>
+        <p className="field-hint">Paste the full link from the Instagram app or browser — the account this invitation was sent to.</p>
       </div>
 
       <fieldset className="plus-one">
@@ -161,21 +214,38 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
       </fieldset>
 
       {plusOne === "yes" ? (
-        <div className="field guest-field">
-          <label htmlFor="guest-instagram">Instagram username of your guest</label>
-          <input
-            id="guest-instagram"
-            name="guestInstagram"
-            placeholder="@guest_username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={40}
-            value={guest}
-            onChange={(event) => setGuest(event.target.value)}
-            required
-          />
-          <p className="field-hint">One additional guest.</p>
+        <div className="guest-fields">
+          <div className="field guest-field">
+            <label htmlFor="guest-name">Your guest&apos;s full name</label>
+            <input
+              id="guest-name"
+              name="guestName"
+              placeholder="Guest full name"
+              autoComplete="name"
+              maxLength={80}
+              value={guestName}
+              onChange={(event) => setGuestName(event.target.value)}
+              required
+            />
+          </div>
+          <div className="field guest-field">
+            <label htmlFor="guest-instagram">Your guest&apos;s Instagram profile link</label>
+            <input
+              id="guest-instagram"
+              name="guestInstagram"
+              type="url"
+              inputMode="url"
+              placeholder="https://www.instagram.com/guest_username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={200}
+              value={guestLink}
+              onChange={(event) => setGuestLink(event.target.value)}
+              required
+            />
+            <p className="field-hint">One additional guest — paste their profile link.</p>
+          </div>
         </div>
       ) : null}
 

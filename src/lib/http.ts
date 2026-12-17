@@ -17,6 +17,7 @@ export function jsonOk(body: Record<string, unknown> = {}, status = 200) {
 const PUBLIC_ERRORS = new Set([
   "duplicate_primary",
   "duplicate_guest",
+  "invalid_name",
   "invalid_instagram",
   "guest_required",
   "guest_same_as_primary",
@@ -52,6 +53,7 @@ export function statusForError(code: string) {
     case "not_found":
       return 404;
     case "invalid_body":
+    case "invalid_name":
     case "invalid_instagram":
     case "guest_required":
     case "guest_same_as_primary":

@@ -1,5 +1,6 @@
 import { getAppsScriptEnv } from "./env";
-import { normalizeInstagram } from "./instagram";
+import { instagramProfileUrl, normalizeInstagram } from "./instagram";
+import { normalizePersonName } from "./person-name";
 import type { GuestBook, InstagramAccountRecord, RsvpInput, RsvpRecord } from "../types/rsvp";
 
 const ALLOWED_SCRIPT_HOSTS = new Set(["script.google.com", "script.googleusercontent.com"]);
@@ -37,9 +38,13 @@ export function parseSubmission(input: unknown): RsvpRecord {
   const primary = normalizeInstagram(row.primaryInstagram);
   if (!id || !primary) throw new SheetsError("server_error");
 
+  const primaryName = normalizePersonName(row.primaryName) ?? stringValue(row.primaryName);
+  if (!primaryName) throw new SheetsError("server_error");
   const hasPlusOne = row.hasPlusOne === true;
   const guest = hasPlusOne ? normalizeInstagram(row.guestInstagram) : null;
   if (hasPlusOne && !guest) throw new SheetsError("server_error");
+  const guestName = hasPlusOne ? normalizePersonName(row.guestName) ?? stringValue(row.guestName) : null;
+  if (hasPlusOne && !guestName) throw new SheetsError("server_error");
 
   const totalAttendees = row.totalAttendees === 1 || row.totalAttendees === 2
     ? row.totalAttendees
@@ -47,10 +52,19 @@ export function parseSubmission(input: unknown): RsvpRecord {
       ? 2
       : 1;
 
+  const primaryInstagramUrl = stringValue(row.primaryInstagramUrl) || instagramProfileUrl(primary);
+  const guestInstagramUrl = guest
+    ? stringValue(row.guestInstagramUrl) || instagramProfileUrl(guest)
+    : null;
+
   return {
     id,
+    primaryName,
     primaryInstagram: primary,
+    primaryInstagramUrl,
+    guestName,
     guestInstagram: guest,
+    guestInstagramUrl,
     hasPlusOne,
     totalAttendees,
     submittedAt: stringValue(row.submittedAt),
@@ -81,14 +95,24 @@ function parseListedRsvp(input: unknown): RsvpRecord | null {
   const primary = normalizeInstagram(row.primaryInstagram);
   if (!id || !primary) return null;
 
+  const primaryName = normalizePersonName(row.primaryName) ?? stringValue(row.primaryName);
   const hasPlusOne = row.hasPlusOne === true;
-  const guest = normalizeInstagram(row.guestInstagram);
+  const guest = hasPlusOne ? normalizeInstagram(row.guestInstagram) : null;
+  const guestName = hasPlusOne ? normalizePersonName(row.guestName) ?? stringValue(row.guestName) : null;
   const totalValue = typeof row.totalAttendees === "number" ? row.totalAttendees : Number(row.totalAttendees);
+  const primaryInstagramUrl = stringValue(row.primaryInstagramUrl) || instagramProfileUrl(primary);
+  const guestInstagramUrl = guest
+    ? stringValue(row.guestInstagramUrl) || instagramProfileUrl(guest)
+    : null;
 
   return {
     id,
+    primaryName,
     primaryInstagram: primary,
+    primaryInstagramUrl,
+    guestName,
     guestInstagram: guest,
+    guestInstagramUrl,
     hasPlusOne,
     totalAttendees: Number.isFinite(totalValue) ? totalValue : hasPlusOne ? 2 : 1,
     submittedAt: stringValue(row.submittedAt),
@@ -104,8 +128,12 @@ function parseAccount(input: unknown): InstagramAccountRecord | null {
   if (!username || !submissionId || !accountType) return null;
 
   const associated = stringValue(row.associatedPrimary);
+  const fullName = stringValue(row.fullName);
+  const profileUrl = stringValue(row.profileUrl) || instagramProfileUrl(username);
   return {
     username,
+    fullName,
+    profileUrl,
     accountType,
     associatedPrimary: associated ? normalizeInstagram(associated) : null,
     submissionId,

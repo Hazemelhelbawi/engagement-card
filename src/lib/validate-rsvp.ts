@@ -1,4 +1,5 @@
 import { normalizeInstagram } from "./instagram";
+import { normalizePersonName } from "./person-name";
 import type { RsvpInput } from "../types/rsvp";
 
 const IDEMPOTENCY_KEY =
@@ -10,6 +11,7 @@ export type ValidationResult =
       ok: false;
       error:
         | "invalid_body"
+        | "invalid_name"
         | "invalid_instagram"
         | "guest_required"
         | "guest_same_as_primary";
@@ -25,6 +27,9 @@ export function validateRsvpInput(input: unknown): ValidationResult {
   }
 
   const body = input as Record<string, unknown>;
+  const primaryName = normalizePersonName(body.primaryName);
+  if (!primaryName) return { ok: false, error: "invalid_name" };
+
   const primary = normalizeInstagram(body.primaryInstagram);
   if (!primary) return { ok: false, error: "invalid_instagram" };
   if (typeof body.hasPlusOne !== "boolean") return { ok: false, error: "invalid_body" };
@@ -32,9 +37,12 @@ export function validateRsvpInput(input: unknown): ValidationResult {
   if (!body.hasPlusOne) {
     return {
       ok: true,
-      value: { primaryInstagram: primary, hasPlusOne: false, guestInstagram: null },
+      value: { primaryName, primaryInstagram: primary, hasPlusOne: false, guestName: null, guestInstagram: null },
     };
   }
+
+  const guestName = normalizePersonName(body.guestName);
+  if (!guestName) return { ok: false, error: "invalid_name" };
 
   if (typeof body.guestInstagram !== "string" || body.guestInstagram.trim() === "") {
     return { ok: false, error: "guest_required" };
@@ -46,6 +54,12 @@ export function validateRsvpInput(input: unknown): ValidationResult {
 
   return {
     ok: true,
-    value: { primaryInstagram: primary, hasPlusOne: true, guestInstagram: guest },
+    value: {
+      primaryName,
+      primaryInstagram: primary,
+      hasPlusOne: true,
+      guestName,
+      guestInstagram: guest,
+    },
   };
 }

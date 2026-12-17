@@ -4,8 +4,12 @@ import { listGuestBook, SheetsError, submitRsvp } from "./sheets.ts";
 
 const sample = {
   id: "RSVP-ABCDE12345",
+  primaryName: "Ahmed Ali",
   primaryInstagram: "ahmed123",
+  primaryInstagramUrl: "https://www.instagram.com/ahmed123/",
+  guestName: "Mohamed Hassan",
   guestInstagram: "mohamed456",
+  guestInstagramUrl: "https://www.instagram.com/mohamed456/",
   hasPlusOne: true,
   totalAttendees: 2,
   submittedAt: "2027-01-20 18:04",
@@ -59,8 +63,10 @@ describe("Google Sheets client", () => {
         submitRsvp(
           {
             idempotencyKey: "4f2a6c10-7c3e-4a1b-8d9e-123456789abc",
+            primaryName: "Ahmed",
             primaryInstagram: "ahmed123",
             hasPlusOne: false,
+            guestName: null,
             guestInstagram: null,
           },
           async () => Response.json({ ok: false, error: "duplicate_primary" }, { status: 200 }),
@@ -71,8 +77,10 @@ describe("Google Sheets client", () => {
     let calls = 0;
     const input = {
       idempotencyKey: "4f2a6c10-7c3e-4a1b-8d9e-123456789abd",
+      primaryName: "Manel",
       primaryInstagram: "manel123",
       hasPlusOne: false,
+      guestName: null,
       guestInstagram: null,
     };
     const fetchImpl: typeof fetch = async () => {
@@ -80,7 +88,17 @@ describe("Google Sheets client", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       return Response.json({
         ok: true,
-        submission: { ...sample, primaryInstagram: "manel123", guestInstagram: null, hasPlusOne: false, totalAttendees: 1 },
+        submission: {
+          ...sample,
+          primaryName: "Manel",
+          primaryInstagram: "manel123",
+          primaryInstagramUrl: "https://www.instagram.com/manel123/",
+          guestName: null,
+          guestInstagram: null,
+          guestInstagramUrl: null,
+          hasPlusOne: false,
+          totalAttendees: 1,
+        },
       });
     };
     const [first, second] = await Promise.all([submitRsvp(input, fetchImpl), submitRsvp(input, fetchImpl)]);

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { eventConfig } from "@/config/event";
-import { formatHandle } from "@/lib/instagram";
+import { formatDisplayName, formatHandle } from "@/lib/instagram";
 import { messageFor } from "@/lib/messages";
 import type { GuestStats, InstagramAccountRecord, RsvpRecord } from "@/types/rsvp";
 
@@ -88,7 +88,10 @@ export function Dashboard() {
     const rows = (data?.rsvps ?? []).filter((row) => {
       if (filter === "alone" && row.hasPlusOne) return false;
       if (filter === "guest" && !row.hasPlusOne) return false;
-      return matchesQuery([row.primaryInstagram, row.guestInstagram, row.id], query);
+      return matchesQuery(
+        [row.primaryName, row.primaryInstagram, row.guestName, row.guestInstagram, row.id],
+        query,
+      );
     });
     rows.sort((a, b) => {
       const byDate = a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id);
@@ -105,7 +108,10 @@ export function Dashboard() {
         const inView = order.has(account.submissionId);
         const orphan = !known.has(account.submissionId);
         if (!inView && !(filter === "all" && orphan)) return false;
-        return matchesQuery([account.username, account.associatedPrimary, account.submissionId], query);
+        return matchesQuery(
+          [account.fullName, account.username, account.associatedPrimary, account.submissionId],
+          query,
+        );
       })
       .sort((a, b) => {
         const bySubmission = (order.get(a.submissionId) ?? 9999) - (order.get(b.submissionId) ?? 9999);
@@ -303,8 +309,8 @@ export function Dashboard() {
                 <div className="record-list">
                   <div className="record record-head" aria-hidden="true">
                     <span>#</span>
-                    <span>Primary Instagram</span>
-                    <span>Additional Guest Instagram</span>
+                    <span>Primary guest</span>
+                    <span>Additional guest</span>
                     <span>Total People</span>
                     <span>RSVP Date</span>
                     <span />
@@ -316,12 +322,32 @@ export function Dashboard() {
                         {index + 1}
                       </p>
                       <p>
-                        <span className="field-label">Primary Instagram</span>
+                        <span className="field-label">Primary guest</span>
+                        <strong>{formatDisplayName(row.primaryName)}</strong>
+                        <br />
                         {formatHandle(row.primaryInstagram)}
+                        <br />
+                        <a className="ig-link" href={row.primaryInstagramUrl} target="_blank" rel="noopener noreferrer">
+                          Instagram
+                        </a>
                       </p>
                       <p>
-                        <span className="field-label">Additional Guest Instagram</span>
-                        {formatHandle(row.guestInstagram)}
+                        <span className="field-label">Additional guest</span>
+                        {row.guestInstagram ? (
+                          <>
+                            <strong>{formatDisplayName(row.guestName)}</strong>
+                            <br />
+                            {formatHandle(row.guestInstagram)}
+                            <br />
+                            {row.guestInstagramUrl ? (
+                              <a className="ig-link" href={row.guestInstagramUrl} target="_blank" rel="noopener noreferrer">
+                                Instagram
+                              </a>
+                            ) : null}
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </p>
                       <p>
                         <span className="field-label">Total People</span>
@@ -353,22 +379,28 @@ export function Dashboard() {
               ) : (
                 <div className="record-list accounts">
                   <div className="record record-head" aria-hidden="true">
-                    <span>Instagram Account</span>
+                    <span>Guest</span>
                     <span>Invitation Type</span>
-                    <span>Associated Primary Account</span>
+                    <span>Associated primary</span>
                   </div>
                   {visibleAccounts.map((account) => (
                     <article className="record" key={`${account.submissionId}-${account.username}`}>
                       <p>
-                        <span className="field-label">Instagram Account</span>
+                        <span className="field-label">Guest</span>
+                        <strong>{formatDisplayName(account.fullName)}</strong>
+                        <br />
                         {formatHandle(account.username)}
+                        <br />
+                        <a className="ig-link" href={account.profileUrl} target="_blank" rel="noopener noreferrer">
+                          Instagram
+                        </a>
                       </p>
                       <p>
                         <span className="field-label">Invitation Type</span>
                         {account.accountType}
                       </p>
                       <p>
-                        <span className="field-label">Associated Primary Account</span>
+                        <span className="field-label">Associated primary</span>
                         {formatHandle(account.associatedPrimary)}
                       </p>
                     </article>
@@ -388,7 +420,9 @@ export function Dashboard() {
         }}
       >
         <p className="eyebrow">Remove reply</p>
-        <h2>Remove {formatHandle(pendingDelete?.primaryInstagram)}?</h2>
+        <h2>
+          Remove {formatDisplayName(pendingDelete?.primaryName)} ({formatHandle(pendingDelete?.primaryInstagram)})?
+        </h2>
         <p>
           This removes the invited account and the additional guest, if there is one, from both sheets. They can reply again after reopening the invitation.
         </p>

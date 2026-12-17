@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/admin-session";
 import { toCsv } from "@/lib/csv";
-import { formatHandle } from "@/lib/instagram";
+import { formatDisplayName, formatHandle } from "@/lib/instagram";
 import { jsonError, publicError, statusForError } from "@/lib/http";
 import { isSameOrigin } from "@/lib/origin";
 import { listGuestBook, SheetsError } from "@/lib/sheets";
@@ -40,16 +40,24 @@ function rsvpCsv(rsvps: Awaited<ReturnType<typeof listGuestBook>>["rsvps"]) {
   return toCsv(
     [
       "ID",
+      "Primary Name",
       "Primary Instagram",
+      "Primary Instagram Link",
+      "Additional Guest Name",
       "Additional Guest Instagram",
+      "Additional Guest Instagram Link",
       "Has Plus One",
       "Total Attendees",
       "Submission Date",
     ],
     rsvps.map((row) => [
       row.id,
+      formatDisplayName(row.primaryName),
       formatHandle(row.primaryInstagram),
+      row.primaryInstagramUrl,
+      row.guestName ? formatDisplayName(row.guestName) : "—",
       row.guestInstagram ? formatHandle(row.guestInstagram) : "—",
+      row.guestInstagramUrl ?? "—",
       row.hasPlusOne ? "Yes" : "No",
       String(row.totalAttendees),
       row.submittedAt,
@@ -59,9 +67,11 @@ function rsvpCsv(rsvps: Awaited<ReturnType<typeof listGuestBook>>["rsvps"]) {
 
 function accountCsv(accounts: Awaited<ReturnType<typeof listGuestBook>>["accounts"]) {
   return toCsv(
-    ["Instagram Username", "Account Type", "Associated Primary Account", "Submission ID"],
+    ["Instagram Username", "Full Name", "Profile URL", "Account Type", "Associated Primary Account", "Submission ID"],
     accounts.map((row) => [
       formatHandle(row.username),
+      formatDisplayName(row.fullName),
+      row.profileUrl,
       row.accountType,
       row.associatedPrimary ? formatHandle(row.associatedPrimary) : "—",
       row.submissionId,

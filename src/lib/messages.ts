@@ -1,9 +1,10 @@
 export const rsvpErrorMessage: Record<string, string> = {
   duplicate_primary: "This Instagram account is already on the guest list.",
   duplicate_guest: "That guest's Instagram account is already on the list.",
-  invalid_instagram: "Enter a valid Instagram username.",
-  guest_required: "Add your guest's Instagram username.",
-  guest_same_as_primary: "Your guest needs a different Instagram username.",
+  invalid_name: "Enter your full name (at least two characters).",
+  invalid_instagram: "Paste a valid Instagram profile link (for example https://www.instagram.com/username).",
+  guest_required: "Add your guest's Instagram profile link.",
+  guest_same_as_primary: "Your guest needs a different Instagram account.",
   invalid_body: "Check the form and try again.",
   rate_limited: "Please wait a little while before trying again.",
   busy: "The guest list is busy. Please try again in a moment.",

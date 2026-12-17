@@ -13,17 +13,17 @@ export function accountsMatchRsvps(rsvps: RsvpRecord[], accounts: InstagramAccou
   const expected: string[] = [];
 
   for (const rsvp of rsvps) {
-    expected.push(`${rsvp.id}|Primary|${rsvp.primaryInstagram}|`);
+    expected.push(`${rsvp.id}|Primary|${rsvp.primaryInstagram}|${rsvp.primaryName}|`);
     if (rsvp.hasPlusOne) {
       expected.push(
-        `${rsvp.id}|Additional Guest|${rsvp.guestInstagram ?? ""}|${rsvp.primaryInstagram}`,
+        `${rsvp.id}|Additional Guest|${rsvp.guestInstagram ?? ""}|${rsvp.guestName ?? ""}|${rsvp.primaryInstagram}`,
       );
     }
   }
 
   const actual = accounts.map(
     (account) =>
-      `${account.submissionId}|${account.accountType}|${account.username}|${account.associatedPrimary ?? ""}`,
+      `${account.submissionId}|${account.accountType}|${account.username}|${account.fullName}|${account.associatedPrimary ?? ""}`,
   );
 
   if (expected.length !== actual.length) return false;

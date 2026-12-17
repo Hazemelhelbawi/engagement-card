@@ -5,28 +5,39 @@ import { validateRsvpInput } from "./validate-rsvp.ts";
 describe("validateRsvpInput", () => {
   it("stores one attendee and drops a guest when the answer is no", () => {
     const result = validateRsvpInput({
+      primaryName: "Manel Guest",
       primaryInstagram: "@Manel.Host",
       hasPlusOne: false,
       guestInstagram: "@someone",
     });
     assert.deepEqual(result, {
       ok: true,
-      value: { primaryInstagram: "manel.host", hasPlusOne: false, guestInstagram: null },
+      value: {
+        primaryName: "Manel Guest",
+        primaryInstagram: "manel.host",
+        hasPlusOne: false,
+        guestName: null,
+        guestInstagram: null,
+      },
     });
   });
 
   it("requires a different guest username when bringing someone", () => {
     const missing = validateRsvpInput({
+      primaryName: "Ahmed",
       primaryInstagram: "@ahmed",
       hasPlusOne: true,
+      guestName: "Guest",
       guestInstagram: "",
     });
     assert.equal(missing.ok, false);
     if (!missing.ok) assert.equal(missing.error, "guest_required");
 
     const same = validateRsvpInput({
+      primaryName: "Ahmed",
       primaryInstagram: "@Ahmed",
       hasPlusOne: true,
+      guestName: "Also Ahmed",
       guestInstagram: "ahmed",
     });
     assert.equal(same.ok, false);
@@ -35,18 +46,26 @@ describe("validateRsvpInput", () => {
 
   it("accepts two distinct accounts", () => {
     const result = validateRsvpInput({
-      primaryInstagram: "@ahmed123",
+      primaryName: "Ahmed Ali",
+      primaryInstagram: "https://www.instagram.com/ahmed123/",
       hasPlusOne: true,
-      guestInstagram: "@mohamed456",
+      guestName: "Mohamed Hassan",
+      guestInstagram: "https://instagram.com/mohamed456",
     });
     assert.deepEqual(result, {
       ok: true,
-      value: { primaryInstagram: "ahmed123", hasPlusOne: true, guestInstagram: "mohamed456" },
+      value: {
+        primaryName: "Ahmed Ali",
+        primaryInstagram: "ahmed123",
+        hasPlusOne: true,
+        guestName: "Mohamed Hassan",
+        guestInstagram: "mohamed456",
+      },
     });
   });
 
   it("rejects a missing choice", () => {
-    const result = validateRsvpInput({ primaryInstagram: "@ahmed" });
+    const result = validateRsvpInput({ primaryName: "Ahmed", primaryInstagram: "@ahmed" });
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error, "invalid_body");
   });

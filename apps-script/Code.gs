@@ -15,6 +15,18 @@ var TIMEZONE = "Africa/Cairo";
 
 var RSVP_HEADERS = [
   "ID",
+  "Primary Name",
+  "Primary Instagram",
+  "Primary Instagram Link",
+  "Additional Guest Name",
+  "Additional Guest Instagram",
+  "Additional Guest Instagram Link",
+  "Has Plus One",
+  "Total Attendees",
+  "Submission Date",
+];
+var RSVP_HEADERS_LEGACY = [
+  "ID",
   "Primary Instagram",
   "Additional Guest Instagram",
   "Has Plus One",
@@ -22,6 +34,14 @@ var RSVP_HEADERS = [
   "Submission Date",
 ];
 var ACCOUNT_HEADERS = [
+  "Instagram Username",
+  "Full Name",
+  "Profile URL",
+  "Account Type",
+  "Associated Primary Account",
+  "Submission ID",
+];
+var ACCOUNT_HEADERS_LEGACY = [
   "Instagram Username",
   "Account Type",
   "Associated Primary Account",
@@ -36,16 +56,22 @@ var LEDGER_HEADERS = [
 ];
 
 var RSVP_ID = 0;
-var RSVP_PRIMARY = 1;
-var RSVP_GUEST = 2;
-var RSVP_PLUS = 3;
-var RSVP_TOTAL = 4;
-var RSVP_DATE = 5;
+var RSVP_PRIMARY_NAME = 1;
+var RSVP_PRIMARY = 2;
+var RSVP_PRIMARY_LINK = 3;
+var RSVP_GUEST_NAME = 4;
+var RSVP_GUEST = 5;
+var RSVP_GUEST_LINK = 6;
+var RSVP_PLUS = 7;
+var RSVP_TOTAL = 8;
+var RSVP_DATE = 9;
 
 var ACCOUNT_USER = 0;
-var ACCOUNT_TYPE = 1;
-var ACCOUNT_PRIMARY = 2;
-var ACCOUNT_SUBMISSION = 3;
+var ACCOUNT_NAME = 1;
+var ACCOUNT_URL = 2;
+var ACCOUNT_TYPE = 3;
+var ACCOUNT_PRIMARY = 4;
+var ACCOUNT_SUBMISSION = 5;
 
 var LEDGER_KEY = 0;
 var LEDGER_SUBMISSION = 1;
@@ -192,23 +218,45 @@ function writeSubmission_(body, sheets, markMutated) {
   appendRow_(sheets.ledger, [key, id, "pending", parsed.primary, stamp]);
   appendRow_(sheets.rsvp, [
     id,
+    parsed.primaryName,
     "@" + parsed.primary,
+    instagramUrl_(parsed.primary),
+    parsed.guestName || "",
     parsed.guest ? "@" + parsed.guest : "",
+    parsed.guest ? instagramUrl_(parsed.guest) : "",
     parsed.hasPlusOne ? "Yes" : "No",
     String(parsed.total),
     stamp,
   ]);
-  appendRow_(sheets.accounts, ["@" + parsed.primary, "Primary", "", id]);
+  appendRow_(sheets.accounts, [
+    "@" + parsed.primary,
+    parsed.primaryName,
+    instagramUrl_(parsed.primary),
+    "Primary",
+    "",
+    id,
+  ]);
   if (parsed.hasPlusOne) {
-    appendRow_(sheets.accounts, ["@" + parsed.guest, "Additional Guest", "@" + parsed.primary, id]);
+    appendRow_(sheets.accounts, [
+      "@" + parsed.guest,
+      parsed.guestName,
+      instagramUrl_(parsed.guest),
+      "Additional Guest",
+      "@" + parsed.primary,
+      id,
+    ]);
   }
   updateLedgerStatus_(sheets.ledger, key, "committed", stamp);
 
   return {
     submission: {
       id: id,
+      primaryName: parsed.primaryName,
       primaryInstagram: parsed.primary,
+      primaryInstagramUrl: instagramUrl_(parsed.primary),
+      guestName: parsed.guestName,
       guestInstagram: parsed.guest,
+      guestInstagramUrl: parsed.guest ? instagramUrl_(parsed.guest) : null,
       hasPlusOne: parsed.hasPlusOne,
       totalAttendees: parsed.total,
       submittedAt: stamp,
@@ -218,18 +266,36 @@ function writeSubmission_(body, sheets, markMutated) {
 
 function validateSubmission_(body) {
   if (!body || typeof body.hasPlusOne !== "boolean") fail_("invalid_body");
+  var primaryName = normalizeName_(body.primaryName);
+  if (!primaryName) fail_("invalid_name");
   var primary = normalizeInstagram_(body.primaryInstagram);
   if (!primary) fail_("invalid_instagram");
 
   if (!body.hasPlusOne) {
-    return { primary: primary, guest: null, hasPlusOne: false, total: 1 };
+    return {
+      primaryName: primaryName,
+      primary: primary,
+      guestName: null,
+      guest: null,
+      hasPlusOne: false,
+      total: 1,
+    };
   }
 
+  var guestName = normalizeName_(body.guestName);
+  if (!guestName) fail_("invalid_name");
   if (body.guestInstagram == null || String(body.guestInstagram).trim() === "") fail_("guest_required");
   var guest = normalizeInstagram_(body.guestInstagram);
   if (!guest) fail_("invalid_instagram");
   if (guest === primary) fail_("guest_same_as_primary");
-  return { primary: primary, guest: guest, hasPlusOne: true, total: 2 };
+  return {
+    primaryName: primaryName,
+    primary: primary,
+    guestName: guestName,
+    guest: guest,
+    hasPlusOne: true,
+    total: 2,
+  };
 }
 
 function assertUnique_(sheets, primary, guest) {
@@ -251,14 +317,22 @@ function readRsvps_(sheet) {
     if (!id) return null;
     var primary = normalizeInstagram_(row[RSVP_PRIMARY]);
     if (!primary) return null;
+    var primaryName = clean_(row[RSVP_PRIMARY_NAME]);
     var guest = clean_(row[RSVP_GUEST]) ? normalizeInstagram_(row[RSVP_GUEST]) : null;
+    var guestName = clean_(row[RSVP_GUEST_NAME]) || null;
     var hasPlusOne = clean_(row[RSVP_PLUS]).toLowerCase() === "yes";
     var total = Number(row[RSVP_TOTAL]);
     if (total !== 1 && total !== 2) total = hasPlusOne ? 2 : 1;
+    var primaryLink = clean_(row[RSVP_PRIMARY_LINK]) || instagramUrl_(primary);
+    var guestLink = guest ? clean_(row[RSVP_GUEST_LINK]) || instagramUrl_(guest) : null;
     return {
       id: id,
+      primaryName: primaryName,
       primaryInstagram: primary,
+      primaryInstagramUrl: primaryLink,
+      guestName: hasPlusOne ? guestName : null,
       guestInstagram: hasPlusOne ? guest : null,
+      guestInstagramUrl: hasPlusOne ? guestLink : null,
       hasPlusOne: hasPlusOne,
       totalAttendees: total,
       submittedAt: stringifyDate_(row[RSVP_DATE]),
@@ -273,8 +347,12 @@ function readAccounts_(sheet) {
     var accountType = clean_(row[ACCOUNT_TYPE]);
     if (!username || !submissionId || !accountType) return null;
     var associated = clean_(row[ACCOUNT_PRIMARY]);
+    var fullName = clean_(row[ACCOUNT_NAME]);
+    var profileUrl = clean_(row[ACCOUNT_URL]) || instagramUrl_(username);
     return {
       username: username,
+      fullName: fullName,
+      profileUrl: profileUrl,
       accountType: accountType,
       associatedPrimary: associated ? normalizeInstagram_(associated) : null,
       submissionId: submissionId,
@@ -361,10 +439,86 @@ function ensureSheet_(spreadsheet, name, headers, hidden) {
 
   var width = Math.max(sheet.getLastColumn(), headers.length);
   var first = sheet.getRange(1, 1, 1, width).getValues()[0];
-  for (var c = 0; c < headers.length; c++) {
-    if (clean_(first[c]) !== headers[c]) fail_("sheet_headers_invalid");
+  if (headersMatch_(first, headers)) return sheet;
+
+  if (name === RSVP_SHEET && headersMatch_(first, RSVP_HEADERS_LEGACY)) {
+    migrateRsvpSheet_(sheet);
+    return sheet;
   }
-  return sheet;
+  if (name === ACCOUNT_SHEET && headersMatch_(first, ACCOUNT_HEADERS_LEGACY)) {
+    migrateAccountSheet_(sheet);
+    return sheet;
+  }
+  fail_("sheet_headers_invalid");
+}
+
+function headersMatch_(row, headers) {
+  for (var c = 0; c < headers.length; c++) {
+    if (clean_(row[c]) !== headers[c]) return false;
+  }
+  return true;
+}
+
+function migrateRsvpSheet_(sheet) {
+  var values = sheet.getDataRange().getValues();
+  var newRows = [RSVP_HEADERS];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    var primary = normalizeInstagram_(row[1]);
+    var guestRaw = clean_(row[2]);
+    var guest = guestRaw ? normalizeInstagram_(row[2]) : null;
+    newRows.push([
+      clean_(row[0]),
+      "",
+      primary ? "@" + primary : clean_(row[1]),
+      primary ? instagramUrl_(primary) : "",
+      "",
+      guest ? "@" + guest : guestRaw,
+      guest ? instagramUrl_(guest) : "",
+      clean_(row[3]),
+      clean_(row[4]),
+      row[5],
+    ]);
+  }
+  sheet.clear();
+  sheet.getRange(1, 1, newRows.length, RSVP_HEADERS.length).setValues(newRows);
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, RSVP_HEADERS.length).setFontWeight("bold").setBackground("#3f4c38").setFontColor("#f6f1e7");
+  sheet.getRange(1, 1, sheet.getMaxRows(), RSVP_HEADERS.length).setNumberFormat("@");
+}
+
+function migrateAccountSheet_(sheet) {
+  var values = sheet.getDataRange().getValues();
+  var newRows = [ACCOUNT_HEADERS];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    var username = normalizeInstagram_(row[0]);
+    newRows.push([
+      username ? "@" + username : clean_(row[0]),
+      "",
+      username ? instagramUrl_(username) : "",
+      clean_(row[1]),
+      clean_(row[2]),
+      clean_(row[3]),
+    ]);
+  }
+  sheet.clear();
+  sheet.getRange(1, 1, newRows.length, ACCOUNT_HEADERS.length).setValues(newRows);
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, ACCOUNT_HEADERS.length).setFontWeight("bold").setBackground("#3f4c38").setFontColor("#f6f1e7");
+  sheet.getRange(1, 1, sheet.getMaxRows(), ACCOUNT_HEADERS.length).setNumberFormat("@");
+}
+
+function instagramUrl_(username) {
+  return "https://www.instagram.com/" + username + "/";
+}
+
+function normalizeName_(input) {
+  if (input == null) return null;
+  var trimmed = String(input).trim().replace(/\s+/g, " ");
+  if (trimmed.length < 2 || trimmed.length > 80) return null;
+  if (/[\x00-\x1f]/.test(trimmed)) return null;
+  return trimmed;
 }
 
 function getSpreadsheet_() {
@@ -425,9 +579,32 @@ function readBody_(sheet) {
 }
 
 function normalizeInstagram_(input) {
-  var trimmed = clean_(input).toLowerCase();
-  if (!trimmed || /\s/.test(trimmed)) return null;
-  var username = trimmed.replace(/^@+/, "");
+  var raw = clean_(input);
+  if (!raw) return null;
+  var trimmed = raw.toLowerCase();
+  var username = null;
+  var blocked = {
+    p: true,
+    reel: true,
+    reels: true,
+    stories: true,
+    explore: true,
+    tv: true,
+    accounts: true,
+    direct: true,
+    about: true,
+  };
+
+  if (trimmed.indexOf("instagram.com") !== -1) {
+    var match = trimmed.match(/(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([a-z0-9._]{1,30})\/?/i);
+    if (!match) return null;
+    username = String(match[1]).toLowerCase();
+    if (blocked[username]) return null;
+  } else {
+    if (/\s/.test(trimmed)) return null;
+    username = trimmed.replace(/^@+/, "");
+  }
+
   if (!/^[a-z0-9._]{1,30}$/.test(username)) return null;
   if (username.charAt(0) === "." || username.charAt(username.length - 1) === ".") return null;
   if (username.indexOf("..") !== -1) return null;

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { OpeningCover } from "@/components/invitation/OpeningCover";
 import { InvitationDocument } from "@/components/invitation/InvitationDocument";
+import { InvitationMusicToggle, useInvitationMusic } from "@/components/invitation/InvitationMusic";
+import { OpeningCover } from "@/components/invitation/OpeningCover";
 
 type InvitationExperienceProps = {
   timeLabel: string;
@@ -14,6 +15,7 @@ type InvitationExperienceProps = {
 export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }: InvitationExperienceProps) {
   const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { audioRef, startMusic, musicPlaying } = useInvitationMusic();
 
   useEffect(() => {
     if (phase !== "opening") return;
@@ -27,6 +29,7 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
 
   function openInvitation() {
     if (phase !== "closed") return;
+    startMusic();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setPhase("open");
       return;
@@ -36,6 +39,7 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
 
   return (
     <main className="invitation-frame">
+      <InvitationMusicToggle showControl={phase === "open" && musicPlaying} audioRef={audioRef} />
       {phase === "open" ? (
         <InvitationDocument
           timeLabel={timeLabel}

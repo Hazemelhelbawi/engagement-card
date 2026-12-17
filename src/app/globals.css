@@ -68,6 +68,32 @@ button:disabled { cursor: wait; opacity: 0.7; }
   position: relative;
 }
 
+.music-toggle {
+  position: fixed;
+  z-index: 40;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(158, 189, 208, 0.65);
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(255, 252, 247, 0.92);
+  box-shadow: 0 10px 24px rgba(40, 66, 85, 0.12);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+.music-toggle .music-icon {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--sea);
+}
+.music-label { font-weight: 500; }
+
 .cover { min-height: 100dvh; background: #d5e4ef; }
 
 .stage {
@@ -419,13 +445,14 @@ button:disabled { cursor: wait; opacity: 0.7; }
   height: 92px;
   margin: 8px auto 14px;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
   gap: 3px;
   border-radius: 50%;
   color: var(--ink);
   font-family: var(--font-display), serif;
   font-size: 1.35rem;
+  line-height: 1;
   letter-spacing: 0.04em;
   background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f6f1e6 46%, #e4d5bb 100%);
   box-shadow:
@@ -434,7 +461,12 @@ button:disabled { cursor: wait; opacity: 0.7; }
     0 0 0 7px rgba(255, 255, 255, 0.42),
     0 0 0 8px rgba(158, 189, 208, 0.5);
 }
-.pearl-mono i { font-style: normal; color: var(--sea); font-size: 0.78em; }
+.pearl-mono i {
+  font-style: normal;
+  color: var(--sea);
+  font-size: 0.78em;
+  line-height: 1;
+}
 
 .hero h1 {
   display: flex;

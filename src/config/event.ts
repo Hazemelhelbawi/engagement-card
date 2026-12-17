@@ -10,6 +10,9 @@ export const eventConfig = {
   venue: "Pipe & Vibe",
   mapsUrl: "https://maps.app.goo.gl/zQ55TxpuFWjhrrFR6?g_st=ic",
   minimumChargeLabel: "Minimum Charge: 700 EGP per person",
+  /** Background music (guest tap opens invitation first). File: public/audio/invitation.mp3 */
+  musicSrc: "/audio/invitation.mp3",
+  musicVolume: 0.38,
   /**
    * Leave this empty until a start time is confirmed.
    * An optional EVENT_TIME environment variable overrides it at runtime.

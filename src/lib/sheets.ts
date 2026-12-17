@@ -113,9 +113,8 @@ function parseAccount(input: unknown): InstagramAccountRecord | null {
 }
 
 /**
- * Apps Script web apps answer a POST with a redirect. Node fetch would turn
- * that redirected POST into a GET and drop the body, so the body is posted
- * again to the Google host only.
+ * Apps Script web apps POST to script.google.com, then 302 to an echo URL on
+ * script.googleusercontent.com. That second hop must be GET (POST returns 405).
  */
 export async function postToAppsScript(payload: Record<string, unknown>, fetchImpl: FetchLike = fetch) {
   const config = getAppsScriptEnv();
@@ -132,30 +131,28 @@ export async function postToAppsScript(payload: Record<string, unknown>, fetchIm
   const timeout = setTimeout(() => controller.abort(), 25_000);
 
   try {
-    let current = endpoint.toString();
-    let response: Response | null = null;
+    let response = await fetchImpl(endpoint.toString(), {
+      method: "POST",
+      redirect: "manual",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body,
+      cache: "no-store",
+      signal: controller.signal,
+    });
 
-    for (let hop = 0; hop < 4; hop += 1) {
-      response = await fetchImpl(current, {
-        method: "POST",
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new SheetsError("unreachable");
+      const next = new URL(location, endpoint);
+      if (next.protocol !== "https:" || !ALLOWED_SCRIPT_HOSTS.has(next.hostname)) {
+        throw new SheetsError("unreachable");
+      }
+      response = await fetchImpl(next.toString(), {
+        method: "GET",
         redirect: "manual",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body,
         cache: "no-store",
         signal: controller.signal,
       });
-
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get("location");
-        if (!location) throw new SheetsError("unreachable");
-        const next = new URL(location, current);
-        if (next.protocol !== "https:" || !ALLOWED_SCRIPT_HOSTS.has(next.hostname)) {
-          throw new SheetsError("unreachable");
-        }
-        current = next.toString();
-        continue;
-      }
-      break;
     }
 
     if (!response || response.status < 200 || response.status >= 300) {

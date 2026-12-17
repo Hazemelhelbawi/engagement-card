@@ -17,19 +17,20 @@ function scriptUrl() {
 }
 
 describe("Google Sheets client", () => {
-  it("reposts the body after the Apps Script redirect", async () => {
+  it("GETs the Apps Script echo URL after the POST redirect", async () => {
     scriptUrl();
-    const calls: string[] = [];
+    const calls: Array<{ url: string; method?: string }> = [];
     const book = await listGuestBook(async (url, init) => {
-      calls.push(String(url));
-      assert.equal(init?.method, "POST");
-      assert.match(String(init?.body), /local-test-secret/);
+      calls.push({ url: String(url), method: init?.method });
       if (String(url).includes("script.google.com/macros")) {
+        assert.equal(init?.method, "POST");
+        assert.match(String(init?.body), /local-test-secret/);
         return new Response(null, {
           status: 302,
           headers: { location: "https://script.googleusercontent.com/macros/echo" },
         });
       }
+      assert.equal(init?.method, "GET");
       return Response.json({ ok: true, rsvps: [sample], accounts: [] });
     });
     assert.equal(calls.length, 2);

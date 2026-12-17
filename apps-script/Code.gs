@@ -11,6 +11,9 @@
 var RSVP_SHEET = "RSVP Submissions";
 var ACCOUNT_SHEET = "Instagram Accounts";
 var LEDGER_SHEET = "_ledger";
+var HEADCOUNT_SHEET = "Headcount";
+var RSVP_TOTAL_COLUMN = "I";
+var RSVP_PLUS_COLUMN = "H";
 var TIMEZONE = "Africa/Cairo";
 
 var RSVP_HEADERS = [
@@ -22,7 +25,7 @@ var RSVP_HEADERS = [
   "Additional Guest Instagram",
   "Additional Guest Instagram Link",
   "Has Plus One",
-  "Total Attendees",
+  "Total Guests",
   "Submission Date",
 ];
 var RSVP_HEADERS_LEGACY = [
@@ -134,6 +137,7 @@ function setup() {
   ss.setSpreadsheetTimeZone(TIMEZONE);
   PropertiesService.getScriptProperties().setProperty("SPREADSHEET_ID", ss.getId());
   ensureAll_(ss);
+  ensureHeadcountSheet_(ss);
   removeDefaultSheet_(ss);
   Logger.log("Engagement guest list is ready.");
 }
@@ -444,6 +448,9 @@ function ensureSheet_(spreadsheet, name, headers, hidden) {
 
   var width = Math.max(sheet.getLastColumn(), headers.length);
   var first = sheet.getRange(1, 1, 1, width).getValues()[0];
+  if (name === RSVP_SHEET) {
+    first = normalizeRsvpHeaderRow_(sheet, first);
+  }
   if (headersMatch_(first, headers)) return sheet;
 
   if (name === RSVP_SHEET && headersMatch_(first, RSVP_HEADERS_LEGACY)) {
@@ -462,6 +469,42 @@ function headersMatch_(row, headers) {
     if (clean_(row[c]) !== headers[c]) return false;
   }
   return true;
+}
+
+function normalizeRsvpHeaderRow_(sheet, first) {
+  var label = clean_(first[RSVP_TOTAL]);
+  if (label === "Total Attendees") {
+    sheet.getRange(1, RSVP_TOTAL + 1).setValue("Total Guests");
+    first[RSVP_TOTAL] = "Total Guests";
+  }
+  return first;
+}
+
+function ensureHeadcountSheet_(spreadsheet) {
+  var sheet = spreadsheet.getSheetByName(HEADCOUNT_SHEET);
+  if (!sheet) {
+    sheet = spreadsheet.insertSheet(HEADCOUNT_SHEET);
+  }
+  var rsvp = RSVP_SHEET;
+  var start = 2;
+  sheet.clear();
+  sheet
+    .getRange(1, 1, 4, 2)
+    .setValues([
+      ["Metric", "Value"],
+      ["Total guests (people)", "=SUM('" + rsvp + "'!" + RSVP_TOTAL_COLUMN + start + ":" + RSVP_TOTAL_COLUMN + ")"],
+      ["RSVP replies", "=COUNTA('" + rsvp + "'!A" + start + ":A)"],
+      ["Replies with a plus-one", "=COUNTIF('" + rsvp + "'!" + RSVP_PLUS_COLUMN + start + ":" + RSVP_PLUS_COLUMN + ",\"Yes\")"],
+    ]);
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#3f4c38").setFontColor("#f6f1e7");
+  sheet.getRange(2, 2, 4, 1).setNumberFormat("0");
+  sheet.setColumnWidth(1, 260);
+  sheet.setColumnWidth(2, 120);
+  try {
+    spreadsheet.setActiveSheet(sheet);
+    spreadsheet.moveActiveSheet(1);
+  } catch (ignore) {}
 }
 
 function migrateRsvpSheet_(sheet) {

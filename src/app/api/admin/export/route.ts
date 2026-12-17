@@ -47,7 +47,7 @@ function rsvpCsv(rsvps: Awaited<ReturnType<typeof listGuestBook>>["rsvps"]) {
       "Additional Guest Instagram",
       "Additional Guest Instagram Link",
       "Has Plus One",
-      "Total Attendees",
+      "Total Guests",
       "Submission Date",
     ],
     rsvps.map((row) => [

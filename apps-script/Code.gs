@@ -142,6 +142,14 @@ function setup() {
   Logger.log("Engagement guest list is ready.");
 }
 
+/** Run from the editor to rebuild Headcount formulas (no full setup). */
+function refreshHeadcount() {
+  var ss = getSpreadsheet_();
+  repairRsvpTotals_(ss.getSheetByName(RSVP_SHEET));
+  refreshHeadcountFormulas_(ss);
+  Logger.log("Headcount formulas updated.");
+}
+
 function removeDefaultSheet_(spreadsheet) {
   var sheet = spreadsheet.getSheetByName("Sheet1");
   if (!sheet || sheet.getLastRow() > 0 || spreadsheet.getSheets().length < 2) return;

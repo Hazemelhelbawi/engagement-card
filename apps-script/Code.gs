@@ -136,8 +136,7 @@ function setup() {
   }
   ss.setSpreadsheetTimeZone(TIMEZONE);
   PropertiesService.getScriptProperties().setProperty("SPREADSHEET_ID", ss.getId());
-  var sheets = ensureAll_(ss);
-  repairRsvpTotals_(sheets.rsvp);
+  ensureAll_(ss);
   ensureHeadcountSheet_(ss);
   removeDefaultSheet_(ss);
   Logger.log("Engagement guest list is ready.");
@@ -230,7 +229,7 @@ function writeSubmission_(body, sheets, markMutated) {
     parsed.guest ? "@" + parsed.guest : "",
     parsed.guest ? instagramUrl_(parsed.guest) : "",
     parsed.hasPlusOne ? "Yes" : "No",
-    String(parsed.total),
+    parsed.total,
     stamp,
   ]);
   appendRow_(sheets.accounts, [
@@ -418,12 +417,15 @@ function deleteMatching_(sheet, column, expected) {
 
 function ensureAll_(ss) {
   var spreadsheet = ss || getSpreadsheet_();
-  return {
+  var sheets = {
     spreadsheet: spreadsheet,
     rsvp: ensureSheet_(spreadsheet, RSVP_SHEET, RSVP_HEADERS),
     accounts: ensureSheet_(spreadsheet, ACCOUNT_SHEET, ACCOUNT_HEADERS),
     ledger: ensureSheet_(spreadsheet, LEDGER_SHEET, LEDGER_HEADERS, true),
   };
+  repairRsvpTotals_(sheets.rsvp);
+  applyRsvpNumberFormats_(sheets.rsvp);
+  return sheets;
 }
 
 function ensureSheet_(spreadsheet, name, headers, hidden) {
@@ -501,6 +503,19 @@ function columnToLetter_(column) {
   return letter;
 }
 
+function applyRsvpNumberFormats_(sheet) {
+  if (!sheet) return;
+  sheet.getRange(2, RSVP_TOTAL + 1, sheet.getMaxRows(), 1).setNumberFormat("0");
+}
+
+function totalGuestsSumFormula_(rsvpName, columnLetter, startRow) {
+  var range = "'" + rsvpName + "'!" + columnLetter + startRow + ":" + columnLetter;
+  return (
+    "=SUMIF(" + range + ",1)+SUMIF(" + range + ",2)+" +
+    "SUMIF(" + range + ',\"1\")+SUMIF(' + range + ',\"2\")'
+  );
+}
+
 function repairRsvpTotals_(sheet) {
   if (!sheet) return;
   var values = sheet.getDataRange().getValues();
@@ -518,12 +533,29 @@ function repairRsvpTotals_(sheet) {
   var changed = false;
   for (var r = 1; r < values.length; r++) {
     if (!clean_(values[r][RSVP_ID])) continue;
+
+    if (realignMisalignedRsvpRow_(values, headers, r, totalIdx, plusIdx)) {
+      changed = true;
+      continue;
+    }
+
     var rawTotal = values[r][totalIdx];
     var total = Number(rawTotal);
     var plus = plusIdx >= 0 && clean_(values[r][plusIdx]).toLowerCase() === "yes";
+    if (!plus && plusIdx >= 0 && !clean_(values[r][plusIdx])) {
+      var legacyPlus = clean_(values[r][3]).toLowerCase();
+      if (legacyPlus === "yes" || legacyPlus === "no") plus = legacyPlus === "yes";
+    }
     if (!isFinite(total) || total < 1) {
-      values[r][totalIdx] = plus ? 2 : 1;
-      changed = true;
+      var legacyTotal = Number(values[r][4]);
+      if (isFinite(legacyTotal) && (legacyTotal === 1 || legacyTotal === 2)) {
+        total = legacyTotal;
+        values[r][totalIdx] = total;
+        changed = true;
+      } else {
+        values[r][totalIdx] = plus ? 2 : 1;
+        changed = true;
+      }
     } else if (plus && total === 1) {
       values[r][totalIdx] = 2;
       changed = true;
@@ -535,8 +567,35 @@ function repairRsvpTotals_(sheet) {
 
   if (changed) {
     sheet.getRange(1, 1, values.length, values[0].length).setValues(values);
-    sheet.getRange(2, totalIdx + 1, values.length, totalIdx + 1).setNumberFormat("0");
+    applyRsvpNumberFormats_(sheet);
   }
+}
+
+function realignMisalignedRsvpRow_(values, headers, rowIndex, totalIdx, plusIdx) {
+  if (headers.length < RSVP_HEADERS.length) return false;
+  var row = values[rowIndex];
+  if (clean_(row[totalIdx])) return false;
+
+  var maybePlus = clean_(row[3]).toLowerCase();
+  var maybeTotal = Number(row[4]);
+  var primary = normalizeInstagram_(row[1]);
+  if (!primary) return false;
+  if (maybePlus !== "yes" && maybePlus !== "no") return false;
+  if (!(maybeTotal === 1 || maybeTotal === 2)) return false;
+
+  var guest = clean_(row[2]) ? normalizeInstagram_(row[2]) : null;
+  var hasPlus = maybePlus === "yes";
+  row[RSVP_PRIMARY_NAME] = clean_(row[RSVP_PRIMARY_NAME]) || "";
+  row[RSVP_PRIMARY] = "@" + primary;
+  row[RSVP_PRIMARY_LINK] = instagramUrl_(primary);
+  row[RSVP_GUEST_NAME] = hasPlus && guest ? "" : "";
+  row[RSVP_GUEST] = hasPlus && guest ? "@" + guest : "";
+  row[RSVP_GUEST_LINK] = hasPlus && guest ? instagramUrl_(guest) : "";
+  row[RSVP_PLUS] = hasPlus ? "Yes" : "No";
+  row[RSVP_TOTAL] = hasPlus ? maybeTotal : maybeTotal === 2 ? 2 : 1;
+  if (!clean_(row[RSVP_DATE]) && row[5]) row[RSVP_DATE] = row[5];
+  values[rowIndex] = row;
+  return true;
 }
 
 function ensureHeadcountSheet_(spreadsheet) {
@@ -556,10 +615,7 @@ function ensureHeadcountSheet_(spreadsheet) {
     .getRange(1, 1, 4, 2)
     .setValues([
       ["Metric", "Value"],
-      [
-        "Total guests (people)",
-        "=SUMIF('" + rsvp + "'!" + totalCol + start + ":" + totalCol + ",\">0\")",
-      ],
+      ["Total guests (people)", totalGuestsSumFormula_(rsvp, totalCol, start)],
       ["RSVP replies", "=COUNTA('" + rsvp + "'!A" + start + ":A)"],
       ["Replies with a plus-one", "=COUNTIF('" + rsvp + "'!" + plusCol + start + ":" + plusCol + ",\"Yes\")"],
     ]);

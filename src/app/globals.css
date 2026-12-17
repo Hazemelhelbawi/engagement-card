@@ -157,6 +157,29 @@ button:disabled { cursor: wait; opacity: 0.7; }
   color: var(--ink-soft);
 }
 
+.rising-art {
+  display: block;
+  width: 100%;
+  max-height: min(52vh, 360px);
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.invitation-art {
+  margin: -8px 0 20px;
+  padding: 0;
+  text-align: center;
+}
+
+.invitation-art img {
+  width: min(100%, 380px);
+  height: auto;
+  border-radius: 20px;
+  box-shadow:
+    0 20px 44px rgba(40, 66, 85, 0.14),
+    0 0 0 1px rgba(158, 189, 208, 0.35);
+}
+
 .flaps {
   position: absolute;
   inset: 0;
@@ -536,6 +559,11 @@ button:disabled { cursor: wait; opacity: 0.7; }
     0 22px 40px -26px rgba(40, 66, 85, 0.45);
 }
 
+.message p:first-of-type {
+  font-family: var(--font-script), cursive;
+  font-size: 1.55rem;
+  color: var(--ink);
+}
 .message p {
   margin: 0 0 12px;
   font-weight: 300;

@@ -1,11 +1,7 @@
 # Invitation music
 
-Place a single audio file here named **`invitation.mp3`** (MP3, ideally under 3 MB, loop-friendly).
+The app uses **`Wedding Phone Verticle Invitation _ VTPainting001 [fdojwfQM5SI].mp3`** (looped after **Open Invitation**).
 
-The cover **Open Invitation** button starts playback after the guest taps (browser policy).
+To change the track, update `musicSrc` in `src/config/event.ts` and place the MP3 in this folder.
 
-To use your own track, export or copy it to:
-
-`public/audio/invitation.mp3`
-
-Then commit and redeploy.
+Keep files reasonably small (ideally under 5 MB) for fast loading on mobile.

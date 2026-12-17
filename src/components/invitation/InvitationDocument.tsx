@@ -49,6 +49,13 @@ export function InvitationDocument({
         <p className="hero-venue">{eventConfig.venue}</p>
       </header>
 
+      {eventConfig.invitationArtSrc ? (
+        <figure className="invitation-art" aria-label="Invitation artwork">
+          {/* eslint-disable-next-line @next/next/no-img-element -- artwork from public/ */}
+          <img src={eventConfig.invitationArtSrc} alt={`${eventConfig.couple.first} and ${eventConfig.couple.second}`} />
+        </figure>
+      ) : null}
+
       <section className="panel message" aria-label="Invitation">
         {eventConfig.invitationMessage.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>

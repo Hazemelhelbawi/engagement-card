@@ -13,15 +13,22 @@ export function OpeningCover({ dateShort, opening, onOpen }: OpeningCoverProps) 
       <div className="stage">
         <div className="lining" aria-hidden="true" />
         <article className="rising-card" aria-hidden="true">
-          <p className="rising-mark">
-            A<i>&</i>M
-          </p>
-          <p className="rising-names">
-            {eventConfig.couple.first}
-            <span>&</span>
-            {eventConfig.couple.second}
-          </p>
-          <p className="rising-date">{dateShort}</p>
+          {eventConfig.invitationArtSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element -- client artwork from public/
+            <img className="rising-art" src={eventConfig.invitationArtSrc} alt="" />
+          ) : (
+            <>
+              <p className="rising-mark">
+                A<i>&</i>M
+              </p>
+              <p className="rising-names">
+                {eventConfig.couple.first}
+                <span>&</span>
+                {eventConfig.couple.second}
+              </p>
+              <p className="rising-date">{dateShort}</p>
+            </>
+          )}
         </article>
 
         <div className="flaps" aria-hidden="true">

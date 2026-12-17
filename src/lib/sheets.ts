@@ -31,19 +31,32 @@ function stringValue(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function parseSubmission(input: unknown): RsvpRecord {
+type SubmissionFallbacks = {
+  primaryName?: string;
+  guestName?: string | null;
+};
+
+export function parseSubmission(input: unknown, fallbacks?: SubmissionFallbacks): RsvpRecord {
   if (!input || typeof input !== "object") throw new SheetsError("server_error");
   const row = input as Record<string, unknown>;
   const id = stringValue(row.id);
   const primary = normalizeInstagram(row.primaryInstagram);
   if (!id || !primary) throw new SheetsError("server_error");
 
-  const primaryName = normalizePersonName(row.primaryName) ?? stringValue(row.primaryName);
+  let primaryName = normalizePersonName(row.primaryName) ?? stringValue(row.primaryName);
+  if (!primaryName && fallbacks?.primaryName) {
+    primaryName = normalizePersonName(fallbacks.primaryName) ?? stringValue(fallbacks.primaryName);
+  }
   if (!primaryName) throw new SheetsError("server_error");
+
   const hasPlusOne = row.hasPlusOne === true;
   const guest = hasPlusOne ? normalizeInstagram(row.guestInstagram) : null;
   if (hasPlusOne && !guest) throw new SheetsError("server_error");
-  const guestName = hasPlusOne ? normalizePersonName(row.guestName) ?? stringValue(row.guestName) : null;
+
+  let guestName = hasPlusOne ? normalizePersonName(row.guestName) ?? stringValue(row.guestName) : null;
+  if (hasPlusOne && !guestName && fallbacks?.guestName) {
+    guestName = normalizePersonName(fallbacks.guestName) ?? stringValue(fallbacks.guestName);
+  }
   if (hasPlusOne && !guestName) throw new SheetsError("server_error");
 
   const totalAttendees = row.totalAttendees === 1 || row.totalAttendees === 2
@@ -216,13 +229,18 @@ async function sendSubmission(input: RsvpInput & { idempotencyKey: string }, fet
     {
       action: "submit",
       idempotencyKey: input.idempotencyKey,
+      primaryName: input.primaryName,
       primaryInstagram: input.primaryInstagram,
       hasPlusOne: input.hasPlusOne,
+      guestName: input.guestName,
       guestInstagram: input.guestInstagram,
     },
     fetchImpl,
   );
-  return parseSubmission(data.submission);
+  return parseSubmission(data.submission, {
+    primaryName: input.primaryName,
+    guestName: input.guestName,
+  });
 }
 
 export function submitRsvp(input: RsvpInput & { idempotencyKey: string }, fetchImpl: FetchLike = fetch) {

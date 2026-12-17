@@ -509,31 +509,6 @@ function applyRsvpNumberFormats_(sheet) {
   sheet.getRange(2, RSVP_TOTAL + 1, sheet.getMaxRows(), 1).setNumberFormat("0");
 }
 
-function rsvpColumnMatch_(rsvpName, headerNames) {
-  var sheet = "'" + rsvpName + "'!";
-  var list = [];
-  for (var i = 0; i < headerNames.length; i++) {
-    list.push('"' + headerNames[i] + '"');
-  }
-  if (list.length === 1) {
-    return "MATCH(" + list[0] + "," + sheet + "1:1,0)";
-  }
-  return "IFERROR(MATCH(" + list[0] + "," + sheet + "1:1,0),MATCH(" + list[1] + "," + sheet + "1:1,0))";
-}
-
-function rsvpColumnRangeFormula_(rsvpName, headerNames) {
-  var col = rsvpColumnMatch_(rsvpName, headerNames);
-  return (
-    "INDIRECT(\"'\"&\"" +
-    rsvpName +
-    "\"&\"'!R2C\"&" +
-    col +
-    "&\":R1000C\"&" +
-    col +
-    '",FALSE)'
-  );
-}
-
 function repairRsvpTotals_(sheet) {
   if (!sheet) return;
   var values = sheet.getDataRange().getValues();
@@ -616,28 +591,38 @@ function realignMisalignedRsvpRow_(values, headers, rowIndex, totalIdx, plusIdx)
   return true;
 }
 
-function headcountFormulaValues_() {
+function headcountFormulaValues_(spreadsheet) {
   var rsvp = RSVP_SHEET;
-  var totalRange = rsvpColumnRangeFormula_(rsvp, ["Total Guests", "Total Attendees"]);
-  var plusRange = rsvpColumnRangeFormula_(rsvp, ["Has Plus One"]);
+  var rsvpSheet = spreadsheet.getSheetByName(RSVP_SHEET);
+  var width = Math.max(rsvpSheet ? rsvpSheet.getLastColumn() : 0, RSVP_HEADERS.length);
+  var headers = rsvpSheet ? rsvpSheet.getRange(1, 1, 1, width).getValues()[0] : [];
+  var totalCol = headerColumnLetter_(headers, ["Total Guests", "Total Attendees"], RSVP_TOTAL_COLUMN);
+  var plusCol = headerColumnLetter_(headers, ["Has Plus One"], RSVP_PLUS_COLUMN);
+  var totalRange = "'" + rsvp + "'!" + totalCol + "2:" + totalCol;
+  var plusRange = "'" + rsvp + "'!" + plusCol + "2:" + plusCol;
   return [
     ["Metric", "Value"],
     [
       "Total guests (people)",
-      "=SUM(ARRAYFORMULA(IFERROR(VALUE(" + totalRange + "),0)))",
+      "=SUMIF(" +
+        totalRange +
+        ",1)+SUMIF(" +
+        totalRange +
+        ",2)+SUMIF(" +
+        totalRange +
+        ",\"1\")+SUMIF(" +
+        totalRange +
+        ",\"2\")",
     ],
-    ["RSVP replies", "=COUNTA(FILTER('" + rsvp + "'!A2:A,LEN('" + rsvp + "'!A2:A)>0))"],
-  [
-      "Replies with a plus-one",
-      "=COUNTIF(" + plusRange + ',\"Yes\")',
-    ],
+    ["RSVP replies", "=COUNTA('" + rsvp + "'!A2:A)"],
+    ["Replies with a plus-one", "=COUNTIF(" + plusRange + ",\"Yes\")"],
   ];
 }
 
 function refreshHeadcountFormulas_(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(HEADCOUNT_SHEET);
   if (!sheet) return;
-  sheet.getRange(1, 1, 4, 2).setValues(headcountFormulaValues_());
+  sheet.getRange(1, 1, 4, 2).setValues(headcountFormulaValues_(spreadsheet));
   sheet.getRange(2, 2, 4, 1).setNumberFormat("0");
 }
 
@@ -647,7 +632,7 @@ function ensureHeadcountSheet_(spreadsheet) {
     sheet = spreadsheet.insertSheet(HEADCOUNT_SHEET);
   }
   sheet.clear();
-  sheet.getRange(1, 1, 4, 2).setValues(headcountFormulaValues_());
+  sheet.getRange(1, 1, 4, 2).setValues(headcountFormulaValues_(spreadsheet));
   sheet.setFrozenRows(1);
   sheet.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#3f4c38").setFontColor("#f6f1e7");
   sheet.getRange(2, 2, 4, 1).setNumberFormat("0");

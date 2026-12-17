@@ -22,16 +22,24 @@ describe("validateRsvpInput", () => {
     });
   });
 
-  it("requires a different guest username when bringing someone", () => {
-    const missing = validateRsvpInput({
+  it("counts two seats without guest details when bringing someone", () => {
+    const withoutGuest = validateRsvpInput({
       primaryName: "Ahmed",
       primaryInstagram: "@ahmed",
       hasPlusOne: true,
-      guestName: "Guest",
-      guestInstagram: "",
+      guestName: null,
+      guestInstagram: null,
     });
-    assert.equal(missing.ok, false);
-    if (!missing.ok) assert.equal(missing.error, "guest_required");
+    assert.deepEqual(withoutGuest, {
+      ok: true,
+      value: {
+        primaryName: "Ahmed",
+        primaryInstagram: "ahmed",
+        hasPlusOne: true,
+        guestName: null,
+        guestInstagram: null,
+      },
+    });
 
     const same = validateRsvpInput({
       primaryName: "Ahmed",

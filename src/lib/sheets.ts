@@ -51,19 +51,14 @@ export function parseSubmission(input: unknown, fallbacks?: SubmissionFallbacks)
 
   const hasPlusOne = row.hasPlusOne === true;
   const guest = hasPlusOne ? normalizeInstagram(row.guestInstagram) : null;
-  if (hasPlusOne && !guest) throw new SheetsError("server_error");
 
   let guestName = hasPlusOne ? normalizePersonName(row.guestName) ?? stringValue(row.guestName) : null;
   if (hasPlusOne && !guestName && fallbacks?.guestName) {
     guestName = normalizePersonName(fallbacks.guestName) ?? stringValue(fallbacks.guestName);
   }
-  if (hasPlusOne && !guestName) throw new SheetsError("server_error");
+  if (hasPlusOne && guestName === "") guestName = null;
 
-  const totalAttendees = row.totalAttendees === 1 || row.totalAttendees === 2
-    ? row.totalAttendees
-    : hasPlusOne
-      ? 2
-      : 1;
+  const totalAttendees = hasPlusOne ? 2 : 1;
 
   const primaryInstagramUrl = stringValue(row.primaryInstagramUrl) || instagramProfileUrl(primary);
   const guestInstagramUrl = guest
@@ -112,7 +107,11 @@ function parseListedRsvp(input: unknown): RsvpRecord | null {
   const hasPlusOne = row.hasPlusOne === true;
   const guest = hasPlusOne ? normalizeInstagram(row.guestInstagram) : null;
   const guestName = hasPlusOne ? normalizePersonName(row.guestName) ?? stringValue(row.guestName) : null;
-  const totalValue = typeof row.totalAttendees === "number" ? row.totalAttendees : Number(row.totalAttendees);
+  const totalValue = hasPlusOne
+    ? 2
+    : typeof row.totalAttendees === "number"
+      ? row.totalAttendees
+      : Number(row.totalAttendees);
   const primaryInstagramUrl = stringValue(row.primaryInstagramUrl) || instagramProfileUrl(primary);
   const guestInstagramUrl = guest
     ? stringValue(row.guestInstagramUrl) || instagramProfileUrl(guest)
@@ -127,7 +126,7 @@ function parseListedRsvp(input: unknown): RsvpRecord | null {
     guestInstagram: guest,
     guestInstagramUrl,
     hasPlusOne,
-    totalAttendees: Number.isFinite(totalValue) ? totalValue : hasPlusOne ? 2 : 1,
+    totalAttendees: hasPlusOne ? 2 : Number.isFinite(totalValue) && totalValue === 1 ? 1 : 1,
     submittedAt: stringValue(row.submittedAt),
   };
 }

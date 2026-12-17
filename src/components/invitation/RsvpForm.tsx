@@ -85,8 +85,8 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
           primaryName,
           primaryInstagram: primaryLink,
           hasPlusOne: plusOne === "yes",
-          guestName: plusOne === "yes" ? guestName : null,
-          guestInstagram: plusOne === "yes" ? guestLink : null,
+          guestName: plusOne === "yes" ? guestName.trim() || null : null,
+          guestInstagram: plusOne === "yes" ? guestLink.trim() || null : null,
         }),
       });
       const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; submission?: RsvpRecord } | null;
@@ -122,18 +122,22 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
             {saved.primaryInstagramUrl}
           </a>
         </p>
-        {saved.guestInstagram ? (
-          <>
-            <p className="success-guest">with {formatDisplayName(saved.guestName)}</p>
-            <p className="success-handle">{formatHandle(saved.guestInstagram)}</p>
-            {saved.guestInstagramUrl ? (
-              <p className="success-link">
-                <a href={saved.guestInstagramUrl} target="_blank" rel="noopener noreferrer">
-                  {saved.guestInstagramUrl}
-                </a>
-              </p>
-            ) : null}
-          </>
+        {saved.hasPlusOne ? (
+          saved.guestInstagram ? (
+            <>
+              <p className="success-guest">with {formatDisplayName(saved.guestName)}</p>
+              <p className="success-handle">{formatHandle(saved.guestInstagram)}</p>
+              {saved.guestInstagramUrl ? (
+                <p className="success-link">
+                  <a href={saved.guestInstagramUrl} target="_blank" rel="noopener noreferrer">
+                    {saved.guestInstagramUrl}
+                  </a>
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="success-guest">With one guest</p>
+          )
         ) : (
           <p className="success-guest">Just you</p>
         )}
@@ -215,8 +219,9 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
 
       {plusOne === "yes" ? (
         <div className="guest-fields">
+          <p className="field-hint plus-one-note">You are reserving a place for yourself and one guest. Their details below are optional.</p>
           <div className="field guest-field">
-            <label htmlFor="guest-name">Your guest&apos;s full name</label>
+            <label htmlFor="guest-name">Guest&apos;s full name (optional)</label>
             <input
               id="guest-name"
               name="guestName"
@@ -225,11 +230,10 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
               maxLength={80}
               value={guestName}
               onChange={(event) => setGuestName(event.target.value)}
-              required
             />
           </div>
           <div className="field guest-field">
-            <label htmlFor="guest-instagram">Your guest&apos;s Instagram profile link</label>
+            <label htmlFor="guest-instagram">Guest&apos;s Instagram profile link (optional)</label>
             <input
               id="guest-instagram"
               name="guestInstagram"
@@ -242,9 +246,7 @@ export function RsvpForm({ dateFull }: { dateFull: string }) {
               maxLength={200}
               value={guestLink}
               onChange={(event) => setGuestLink(event.target.value)}
-              required
             />
-            <p className="field-hint">One additional guest — paste their profile link.</p>
           </div>
         </div>
       ) : null}

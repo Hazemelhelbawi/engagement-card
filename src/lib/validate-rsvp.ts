@@ -41,16 +41,18 @@ export function validateRsvpInput(input: unknown): ValidationResult {
     };
   }
 
-  const guestName = normalizePersonName(body.guestName);
-  if (!guestName) return { ok: false, error: "invalid_name" };
-
-  if (typeof body.guestInstagram !== "string" || body.guestInstagram.trim() === "") {
-    return { ok: false, error: "guest_required" };
+  let guestName: string | null = null;
+  if (typeof body.guestName === "string" && body.guestName.trim() !== "") {
+    guestName = normalizePersonName(body.guestName);
+    if (!guestName) return { ok: false, error: "invalid_name" };
   }
 
-  const guest = normalizeInstagram(body.guestInstagram);
-  if (!guest) return { ok: false, error: "invalid_instagram" };
-  if (guest === primary) return { ok: false, error: "guest_same_as_primary" };
+  let guest: string | null = null;
+  if (typeof body.guestInstagram === "string" && body.guestInstagram.trim() !== "") {
+    guest = normalizeInstagram(body.guestInstagram);
+    if (!guest) return { ok: false, error: "invalid_instagram" };
+    if (guest === primary) return { ok: false, error: "guest_same_as_primary" };
+  }
 
   return {
     ok: true,

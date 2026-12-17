@@ -236,10 +236,10 @@ function writeSubmission_(body, sheets, markMutated) {
     "",
     id,
   ]);
-  if (parsed.hasPlusOne) {
+  if (parsed.hasPlusOne && parsed.guest) {
     appendRow_(sheets.accounts, [
       "@" + parsed.guest,
-      parsed.guestName,
+      parsed.guestName || "",
       instagramUrl_(parsed.guest),
       "Additional Guest",
       "@" + parsed.primary,
@@ -282,12 +282,17 @@ function validateSubmission_(body) {
     };
   }
 
-  var guestName = normalizeName_(body.guestName);
-  if (!guestName) fail_("invalid_name");
-  if (body.guestInstagram == null || String(body.guestInstagram).trim() === "") fail_("guest_required");
-  var guest = normalizeInstagram_(body.guestInstagram);
-  if (!guest) fail_("invalid_instagram");
-  if (guest === primary) fail_("guest_same_as_primary");
+  var guestName = null;
+  if (body.guestName != null && String(body.guestName).trim() !== "") {
+    guestName = normalizeName_(body.guestName);
+    if (!guestName) fail_("invalid_name");
+  }
+  var guest = null;
+  if (body.guestInstagram != null && String(body.guestInstagram).trim() !== "") {
+    guest = normalizeInstagram_(body.guestInstagram);
+    if (!guest) fail_("invalid_instagram");
+    if (guest === primary) fail_("guest_same_as_primary");
+  }
   return {
     primaryName: primaryName,
     primary: primary,

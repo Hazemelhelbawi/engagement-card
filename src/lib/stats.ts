@@ -14,9 +14,9 @@ export function accountsMatchRsvps(rsvps: RsvpRecord[], accounts: InstagramAccou
 
   for (const rsvp of rsvps) {
     expected.push(`${rsvp.id}|Primary|${rsvp.primaryInstagram}|${rsvp.primaryName}|`);
-    if (rsvp.hasPlusOne) {
+    if (rsvp.hasPlusOne && rsvp.guestInstagram) {
       expected.push(
-        `${rsvp.id}|Additional Guest|${rsvp.guestInstagram ?? ""}|${rsvp.guestName ?? ""}|${rsvp.primaryInstagram}`,
+        `${rsvp.id}|Additional Guest|${rsvp.guestInstagram}|${rsvp.guestName ?? ""}|${rsvp.primaryInstagram}`,
       );
     }
   }

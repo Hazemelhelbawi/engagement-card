@@ -136,7 +136,8 @@ function setup() {
   }
   ss.setSpreadsheetTimeZone(TIMEZONE);
   PropertiesService.getScriptProperties().setProperty("SPREADSHEET_ID", ss.getId());
-  ensureAll_(ss);
+  var sheets = ensureAll_(ss);
+  repairRsvpTotals_(sheets.rsvp);
   ensureHeadcountSheet_(ss);
   removeDefaultSheet_(ss);
   Logger.log("Engagement guest list is ready.");
@@ -480,11 +481,74 @@ function normalizeRsvpHeaderRow_(sheet, first) {
   return first;
 }
 
+function headerColumnLetter_(headers, names, fallback) {
+  for (var i = 0; i < headers.length; i++) {
+    var label = clean_(headers[i]);
+    for (var j = 0; j < names.length; j++) {
+      if (label === names[j]) return columnToLetter_(i + 1);
+    }
+  }
+  return fallback;
+}
+
+function columnToLetter_(column) {
+  var letter = "";
+  while (column > 0) {
+    var mod = (column - 1) % 26;
+    letter = String.fromCharCode(65 + mod) + letter;
+    column = Math.floor((column - mod) / 26);
+  }
+  return letter;
+}
+
+function repairRsvpTotals_(sheet) {
+  if (!sheet) return;
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return;
+  var headers = values[0];
+  var totalIdx = -1;
+  var plusIdx = -1;
+  for (var c = 0; c < headers.length; c++) {
+    var label = clean_(headers[c]);
+    if (label === "Total Guests" || label === "Total Attendees") totalIdx = c;
+    if (label === "Has Plus One") plusIdx = c;
+  }
+  if (totalIdx < 0) return;
+
+  var changed = false;
+  for (var r = 1; r < values.length; r++) {
+    if (!clean_(values[r][RSVP_ID])) continue;
+    var rawTotal = values[r][totalIdx];
+    var total = Number(rawTotal);
+    var plus = plusIdx >= 0 && clean_(values[r][plusIdx]).toLowerCase() === "yes";
+    if (!isFinite(total) || total < 1) {
+      values[r][totalIdx] = plus ? 2 : 1;
+      changed = true;
+    } else if (plus && total === 1) {
+      values[r][totalIdx] = 2;
+      changed = true;
+    } else if (!plus && total !== 1 && total !== 2) {
+      values[r][totalIdx] = 1;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    sheet.getRange(1, 1, values.length, values[0].length).setValues(values);
+    sheet.getRange(2, totalIdx + 1, values.length, totalIdx + 1).setNumberFormat("0");
+  }
+}
+
 function ensureHeadcountSheet_(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(HEADCOUNT_SHEET);
   if (!sheet) {
     sheet = spreadsheet.insertSheet(HEADCOUNT_SHEET);
   }
+  var rsvpSheet = spreadsheet.getSheetByName(RSVP_SHEET);
+  var width = Math.max(rsvpSheet ? rsvpSheet.getLastColumn() : 0, RSVP_HEADERS.length);
+  var headers = rsvpSheet ? rsvpSheet.getRange(1, 1, 1, width).getValues()[0] : [];
+  var totalCol = headerColumnLetter_(headers, ["Total Guests", "Total Attendees"], RSVP_TOTAL_COLUMN);
+  var plusCol = headerColumnLetter_(headers, ["Has Plus One"], RSVP_PLUS_COLUMN);
   var rsvp = RSVP_SHEET;
   var start = 2;
   sheet.clear();
@@ -492,9 +556,12 @@ function ensureHeadcountSheet_(spreadsheet) {
     .getRange(1, 1, 4, 2)
     .setValues([
       ["Metric", "Value"],
-      ["Total guests (people)", "=SUM('" + rsvp + "'!" + RSVP_TOTAL_COLUMN + start + ":" + RSVP_TOTAL_COLUMN + ")"],
+      [
+        "Total guests (people)",
+        "=SUMIF('" + rsvp + "'!" + totalCol + start + ":" + totalCol + ",\">0\")",
+      ],
       ["RSVP replies", "=COUNTA('" + rsvp + "'!A" + start + ":A)"],
-      ["Replies with a plus-one", "=COUNTIF('" + rsvp + "'!" + RSVP_PLUS_COLUMN + start + ":" + RSVP_PLUS_COLUMN + ",\"Yes\")"],
+      ["Replies with a plus-one", "=COUNTIF('" + rsvp + "'!" + plusCol + start + ":" + plusCol + ",\"Yes\")"],
     ]);
   sheet.setFrozenRows(1);
   sheet.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#3f4c38").setFontColor("#f6f1e7");

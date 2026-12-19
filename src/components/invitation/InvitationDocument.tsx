@@ -90,7 +90,12 @@ export function InvitationDocument({
       </ScrollReveal>
 
       <ScrollReveal delayMs={50}>
-        <EventCountdown timeLabel={time} dateFull={dateFull} />
+        <EventCountdown
+          timeLabel={time}
+          dateFull={dateFull}
+          dateShort={dateShort}
+          weekday={weekday}
+        />
       </ScrollReveal>
 
       <ScrollReveal className="panel location" delayMs={40}>

@@ -1,9 +1,18 @@
 import { eventConfig } from "@/config/event";
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 
 /** IANA timezone used for calendar links and countdown day boundaries. */
 export const EVENT_TIMEZONE = "Africa/Cairo";
+
+export type CountdownParts = {
+  phase: "upcoming" | "started";
+  days: number;
+  hours: number;
+  minutes: number;
+};
 
 type ParsedTime = {
   hours: number;
@@ -26,6 +35,79 @@ export function parseTimeLabel(label: string): ParsedTime | null {
   }
 
   return { hours, minutes };
+}
+
+function zonedParts(date: Date, timeZone: string) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const parts: Record<string, string> = {};
+  for (const part of formatter.formatToParts(date)) {
+    if (part.type !== "literal") parts[part.type] = part.value;
+  }
+  const hour = Number(parts.hour);
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: hour === 24 ? 0 : hour,
+    minute: Number(parts.minute),
+    second: Number(parts.second ?? 0),
+  };
+}
+
+/** Wall-clock start instant for the event in the configured celebration timezone. */
+export function getEventInstantInTimeZone(
+  dateIso: string,
+  timeLabel: string,
+  timeZone = EVENT_TIMEZONE,
+): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso);
+  if (!match) {
+    throw new Error("Invalid event date");
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const time = parseTimeLabel(timeLabel) ?? { hours: 0, minutes: 0 };
+  const wantedUtc = Date.UTC(year, month - 1, day, time.hours, time.minutes, 0);
+
+  let utcMs = wantedUtc;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const zoned = zonedParts(new Date(utcMs), timeZone);
+    const zonedUtc = Date.UTC(zoned.year, zoned.month - 1, zoned.day, zoned.hour, zoned.minute, zoned.second);
+    utcMs += wantedUtc - zonedUtc;
+  }
+
+  return new Date(utcMs);
+}
+
+export function eventCountdownStart(dateIso: string, timeLabel: string): Date {
+  return getEventInstantInTimeZone(dateIso, timeLabel, EVENT_TIMEZONE);
+}
+
+export function countdownPartsUntil(start: Date, now = new Date()): CountdownParts {
+  const diff = start.getTime() - now.getTime();
+  if (diff <= 0) {
+    return { phase: "started", days: 0, hours: 0, minutes: 0 };
+  }
+
+  let remaining = diff;
+  const days = Math.floor(remaining / DAY_MS);
+  remaining -= days * DAY_MS;
+  const hours = Math.floor(remaining / HOUR_MS);
+  remaining -= hours * HOUR_MS;
+  const minutes = Math.floor(remaining / MINUTE_MS);
+
+  return { phase: "upcoming", days, hours, minutes };
 }
 
 export function getEventStart(dateIso: string, timeLabel: string): Date {

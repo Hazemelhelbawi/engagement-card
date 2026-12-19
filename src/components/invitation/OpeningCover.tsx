@@ -59,11 +59,13 @@ export function OpeningCover({ opening, onOpen }: OpeningCoverProps) {
           <PearlSeal />
         </button>
 
-        <div className="cover-action">
-          <button type="button" className="open-invitation" onClick={onOpen} disabled={opening}>
-            <span className="open-main">{opening ? "Opening" : "Open Invitation"}</span>
-            <span className="open-sub">{opening ? "Lifting the Flap" : "Tap to Lift the Flap"}</span>
-          </button>
+        <div className="cover-lower">
+          <div className="cover-action">
+            <button type="button" className="open-invitation" onClick={onOpen} disabled={opening}>
+              <span className="open-main">{opening ? "Opening" : "Open Invitation"}</span>
+              <span className="open-sub">{opening ? "Lifting the Flap" : "Tap to Lift the Flap"}</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -22,10 +22,10 @@ export const eventConfig = {
   /** Lady Whistledown mark shown at the top of the opened invitation. */
   societyPapersSrc: "/images/lady_whistl.png",
   /**
-   * Leave this empty until a start time is confirmed.
+   * Display and calendar time for the celebration.
    * An optional EVENT_TIME environment variable overrides it at runtime.
    */
-  timeLabel: "",
+  timeLabel: "8:30 PM",
   coverMessage: [
     "Dearest Gentle Reader,",
     "It appears that a most extraordinary love story",

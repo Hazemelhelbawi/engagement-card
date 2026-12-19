@@ -1,35 +1,29 @@
+import Image from "next/image";
 import { eventConfig } from "@/config/event";
-import { PearlSeal, PetalField, RoseRule, RoseSpray } from "@/components/invitation/Botanicals";
+import { PearlSeal, PetalField, RoseSpray } from "@/components/invitation/Botanicals";
 
 type OpeningCoverProps = {
-  dateShort: string;
   opening: boolean;
   onOpen: () => void;
 };
 
-export function OpeningCover({ dateShort, opening, onOpen }: OpeningCoverProps) {
+export function OpeningCover({ opening, onOpen }: OpeningCoverProps) {
   return (
     <section className={`cover${opening ? " is-opening" : ""}`} aria-label="Invitation cover">
       <div className="stage">
         <div className="lining" aria-hidden="true" />
-        <article className="rising-card" aria-hidden="true">
-          {eventConfig.invitationArtSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element -- client artwork from public/
-            <img className="rising-art" src={eventConfig.invitationArtSrc} alt="" />
-          ) : (
-            <>
-              <p className="rising-mark">
-                A<i>&</i>M
-              </p>
-              <p className="rising-names">
-                {eventConfig.couple.first}
-                <span>&</span>
-                {eventConfig.couple.second}
-              </p>
-              <p className="rising-date">{dateShort}</p>
-            </>
-          )}
-        </article>
+
+        {eventConfig.invitationArtSrc ? (
+          <div className="cover-peek" aria-hidden="true">
+            <Image
+              src={eventConfig.invitationArtSrc}
+              alt=""
+              width={612}
+              height={437}
+              className="cover-peek-art"
+            />
+          </div>
+        ) : null}
 
         <div className="flaps" aria-hidden="true">
           <div className="flap flap-bottom" />
@@ -45,15 +39,21 @@ export function OpeningCover({ dateShort, opening, onOpen }: OpeningCoverProps) 
         <RoseSpray className="spray spray-right" />
         <PetalField />
 
-        <header className="cover-header">
-          <p className="cover-kicker">You are invited to the engagement of</p>
-          <h1 className="cover-names">
+        <header className="cover-intro">
+          <p className="cover-salutation">{eventConfig.coverMessage[0]}</p>
+          <p className="cover-quote">
+            <span className="cover-quote-lead">{eventConfig.coverMessage[1]}</span>
+            <span className="cover-quote-accent">{eventConfig.coverMessage[2]}</span>
+          </p>
+        </header>
+
+        <div className="cover-crest">
+          <p className="cover-names">
             <span>{eventConfig.couple.first}</span>
             <span className="cover-amp">&</span>
             <span>{eventConfig.couple.second}</span>
-          </h1>
-          <RoseRule />
-        </header>
+          </p>
+        </div>
 
         <button type="button" className="seal" onClick={onOpen} disabled={opening} aria-label="Open invitation">
           <PearlSeal />
@@ -62,7 +62,7 @@ export function OpeningCover({ dateShort, opening, onOpen }: OpeningCoverProps) 
         <div className="cover-action">
           <button type="button" className="open-invitation" onClick={onOpen} disabled={opening}>
             <span className="open-main">{opening ? "Opening" : "Open Invitation"}</span>
-            <span className="open-sub">{opening ? "Lifting the flap" : "Tap to Lift the Flap"}</span>
+            <span className="open-sub">{opening ? "Lifting the Flap" : "Tap to Lift the Flap"}</span>
           </button>
         </div>
       </div>

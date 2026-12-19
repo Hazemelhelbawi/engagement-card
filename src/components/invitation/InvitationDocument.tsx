@@ -1,7 +1,10 @@
 import type { RefObject } from "react";
+import Image from "next/image";
 import { eventConfig } from "@/config/event";
-import { GardenArch, RoseRule, RoseSpray } from "@/components/invitation/Botanicals";
+import { RoseRule } from "@/components/invitation/Botanicals";
+import { EventCountdown } from "@/components/invitation/EventCountdown";
 import { RsvpForm } from "@/components/invitation/RsvpForm";
+import { ScrollReveal } from "@/components/invitation/ScrollReveal";
 
 type InvitationDocumentProps = {
   timeLabel: string;
@@ -19,103 +22,111 @@ export function InvitationDocument({
   headingRef,
 }: InvitationDocumentProps) {
   const time = timeLabel.trim();
-  const comma = dateShort.lastIndexOf(",");
-  const monthDay = comma > 0 ? dateShort.slice(0, comma) : dateShort;
-  const year = comma > 0 ? dateShort.slice(comma + 1).trim() : "";
 
   return (
-    <article className="invitation">
-      <header className="hero">
-        <GardenArch className="hero-arch" />
-        <RoseSpray className="hero-spray hero-spray-left" />
-        <RoseSpray className="hero-spray hero-spray-right" />
-        <div className="pearl-mono" aria-hidden="true">
-          <span>A</span>
-          <i>&</i>
-          <span>M</span>
-        </div>
-        <p className="eyebrow">{eventConfig.eventType}</p>
+    <article className="invitation invitation-scroll">
+      <ScrollReveal className="society-mark">
+        <header>
+          <Image
+            src={eventConfig.societyPapersSrc}
+            alt="Lady Whistledown's Society Papers"
+            width={722}
+            height={377}
+            priority
+          />
+        </header>
+      </ScrollReveal>
+
+      <ScrollReveal className="panel message announcement" delayMs={60}>
+        <p className="announce-lead">{eventConfig.announcement.lead}</p>
         <h1 ref={headingRef} tabIndex={-1}>
           <span>{eventConfig.couple.first}</span>
           <span className="ampersand">&</span>
           <span>{eventConfig.couple.second}</span>
         </h1>
-        <RoseRule />
-        <p className="plaque">
-          <span>{weekday}</span>
-          <span className="plaque-main">{monthDay}</span>
-          {year ? <span>{year}</span> : null}
-        </p>
-        <p className="hero-venue">{eventConfig.venue}</p>
-      </header>
-
-      {eventConfig.invitationArtSrc ? (
-        <figure className="invitation-art" aria-label="Invitation artwork">
-          {/* eslint-disable-next-line @next/next/no-img-element -- artwork from public/ */}
-          <img src={eventConfig.invitationArtSrc} alt={`${eventConfig.couple.first} and ${eventConfig.couple.second}`} />
-        </figure>
-      ) : null}
-
-      <section className="panel message" aria-label="Invitation">
-        {eventConfig.invitationMessage.map((paragraph) => (
+        {eventConfig.announcement.body.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
-      </section>
+      </ScrollReveal>
 
-      <section className="panel details" aria-labelledby="celebration-heading">
-        <h2 id="celebration-heading" className="eyebrow">
-          The Celebration
-        </h2>
-        <dl>
-          <div>
-            <dt>Date</dt>
-            <dd>
-              <span className="weekday">{weekday}</span>
-              {dateShort}
-            </dd>
-          </div>
-          {time ? (
+      {eventConfig.invitationArtSrc ? (
+        <ScrollReveal className="invitation-art" delayMs={80}>
+          <figure aria-label="Invitation artwork">
+            <Image
+              src={eventConfig.invitationArtSrc}
+              alt={`${eventConfig.couple.first} and ${eventConfig.couple.second}`}
+              width={612}
+              height={437}
+            />
+          </figure>
+        </ScrollReveal>
+      ) : null}
+
+      <ScrollReveal className="panel details" delayMs={40}>
+        <section aria-labelledby="celebration-heading">
+          <h2 id="celebration-heading" className="eyebrow">
+            The Celebration
+          </h2>
+          <dl>
             <div>
-              <dt>Time</dt>
-              <dd>{time}</dd>
+              <dt>Date</dt>
+              <dd>
+                <span className="weekday">{weekday}</span>
+                {dateShort}
+              </dd>
             </div>
-          ) : null}
-          <div>
-            <dt>Venue</dt>
-            <dd>{eventConfig.venue}</dd>
-          </div>
-        </dl>
-      </section>
+            {time ? (
+              <div>
+                <dt>Time</dt>
+                <dd>{time}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Venue</dt>
+              <dd>{eventConfig.venue}</dd>
+            </div>
+          </dl>
+        </section>
+      </ScrollReveal>
 
-      <section className="panel location" aria-labelledby="place-heading">
-        <h2 id="place-heading" className="eyebrow">
-          The Place
-        </h2>
-        <p className="venue-name">{eventConfig.venue}</p>
-        <a className="ghost-button" href={eventConfig.mapsUrl} target="_blank" rel="noopener noreferrer">
-          Get Directions
-        </a>
-      </section>
+      <ScrollReveal delayMs={50}>
+        <EventCountdown timeLabel={time} dateFull={dateFull} />
+      </ScrollReveal>
 
-      <section className="panel charge" aria-label="Minimum charge">
-        <p className="charge-line">{eventConfig.minimumChargeLabel}</p>
-      </section>
+      <ScrollReveal className="panel location" delayMs={40}>
+        <section aria-labelledby="place-heading">
+          <h2 id="place-heading" className="eyebrow">
+            The Place
+          </h2>
+          <p className="venue-name">{eventConfig.venue}</p>
+          <a className="ghost-button" href={eventConfig.mapsUrl} target="_blank" rel="noopener noreferrer">
+            Get Directions
+          </a>
+        </section>
+      </ScrollReveal>
 
-      <section className="panel rsvp" aria-labelledby="rsvp-heading">
-        <h2 id="rsvp-heading">Kindly Reply</h2>
-        <p className="rsvp-intro">Tell us you will be there. One reply confirms you, and one guest if you are bringing someone.</p>
-        <RsvpForm dateFull={dateFull} />
-      </section>
+      <ScrollReveal className="panel charge">
+        <section aria-label="Minimum charge">
+          <p className="charge-line">{eventConfig.minimumChargeLabel}</p>
+        </section>
+      </ScrollReveal>
 
-      <footer className="colophon">
-        <RoseRule />
-        <p>
-          {eventConfig.couple.first} & {eventConfig.couple.second}
-        </p>
-        <p>
-          {dateShort} · {eventConfig.venue}
-        </p>
-      </footer>
+      <ScrollReveal className="panel rsvp" delayMs={60}>
+        <section aria-labelledby="rsvp-heading">
+          <h2 id="rsvp-heading">Kindly Reply</h2>
+          <p className="rsvp-intro">Tell us you will be there. One reply confirms you, and one guest if you are bringing someone.</p>
+          <RsvpForm dateFull={dateFull} />
+        </section>
+      </ScrollReveal>
+
+      <ScrollReveal className="colophon" delayMs={80}>
+        <footer>
+          <RoseRule />
+          <p className="closing-line">{eventConfig.closing.line}</p>
+          <p className="closing-signoff">{eventConfig.closing.signoff}</p>
+          <p className="closing-name">{eventConfig.closing.name}</p>
+        </footer>
+      </ScrollReveal>
     </article>
   );
 }

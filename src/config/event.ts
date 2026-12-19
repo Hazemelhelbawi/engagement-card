@@ -12,26 +12,37 @@ export const eventConfig = {
   minimumChargeLabel: "Minimum Charge: 700 EGP per person",
   /**
    * Looping track after Open Invitation. File in public/audio/.
-   * URL-encoded path for spaces/brackets in the filename.
+   * URL-encoded path for spaces in the filename.
    */
   musicSrc:
-    "/audio/Wedding%20Phone%20Verticle%20Invitation%20_%20VTPainting001%20%5BfdojwfQM5SI%5D.mp3",
-  musicVolume: 0.38,
-  /**
-   * Bridgerton-style artwork shown when the flap opens and on the invitation.
-   * Add the file to public/images/ (e.g. invitation-art.jpg) and set the path here.
-   */
-  /** Artwork in public/images/ — see public/images/README.md (set when the couple’s image is ready) */
-  invitationArtSrc: "",
+    "/audio/Duomo%20Wildest%20Dreams%20Taylor%20Swift%20Cover%20Official%20Music%20from%20Netflix%20s%20Bridgerton%20Soundtrack.mp3",
+  musicVolume: 0.34,
+  /** Couple photo shown when the flap opens and on the invitation. */
+  invitationArtSrc: "/images/main.jpeg",
+  /** Lady Whistledown mark shown at the top of the opened invitation. */
+  societyPapersSrc: "/images/lady_whistl.png",
   /**
    * Leave this empty until a start time is confirmed.
    * An optional EVENT_TIME environment variable overrides it at runtime.
    */
   timeLabel: "",
-  invitationMessage: [
+  coverMessage: [
     "Dearest Gentle Reader,",
-    "It appears that a most extraordinary love story has found its happy beginning.",
+    "It appears that a most extraordinary love story",
+    "has found its happy beginning.",
   ],
+  announcement: {
+    lead: "It is with the greatest pleasure that we announce the engagement of",
+    body: [
+      "Two hearts, one beautiful story, and a love destined to be written in the stars.",
+      "You are cordially invited to celebrate the beginning of their happily ever after.",
+    ],
+  },
+  closing: {
+    line: "a love story worthy of the season is about to unfold...",
+    signoff: "Yours Truly",
+    name: "Lady Whistledown",
+  },
 } as const;
 
 export function formatEventDate(iso = eventConfig.dateIso) {

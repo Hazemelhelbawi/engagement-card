@@ -12,6 +12,8 @@ type InvitationExperienceProps = {
   weekday: string;
 };
 
+const OPENING_MS = 2500;
+
 export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }: InvitationExperienceProps) {
   const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -19,7 +21,7 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
 
   useEffect(() => {
     if (phase !== "opening") return;
-    const timer = window.setTimeout(() => setPhase("open"), 1780);
+    const timer = window.setTimeout(() => setPhase("open"), OPENING_MS);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
@@ -37,20 +39,28 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
     setPhase("opening");
   }
 
+  const showDocument = phase !== "closed";
+  const showCover = phase !== "open";
+
   return (
-    <main className="invitation-frame">
+    <main className={`invitation-frame${showDocument ? " has-document" : ""}`}>
       <InvitationMusicToggle showControl={phase === "open" && musicPlaying} audioRef={audioRef} />
-      {phase === "open" ? (
-        <InvitationDocument
-          timeLabel={timeLabel}
-          dateFull={dateFull}
-          dateShort={dateShort}
-          weekday={weekday}
-          headingRef={headingRef}
-        />
-      ) : (
-        <OpeningCover dateShort={dateShort} opening={phase === "opening"} onOpen={openInvitation} />
-      )}
+      {showDocument ? (
+        <div
+          className={`invitation-reveal${phase === "opening" ? " is-revealing" : ""}${phase === "open" ? " is-visible" : ""}`}
+        >
+          <InvitationDocument
+            timeLabel={timeLabel}
+            dateFull={dateFull}
+            dateShort={dateShort}
+            weekday={weekday}
+            headingRef={headingRef}
+          />
+        </div>
+      ) : null}
+      {showCover ? (
+        <OpeningCover opening={phase === "opening"} onOpen={openInvitation} />
+      ) : null}
     </main>
   );
 }

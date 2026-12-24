@@ -1,43 +1,83 @@
-import Image from "next/image";
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
 import { eventConfig } from "@/config/event";
-import { PearlSeal, PetalField, RoseSpray } from "@/components/invitation/Botanicals";
 
 type OpeningCoverProps = {
   opening: boolean;
   onOpen: () => void;
+  onOpened: () => void;
 };
 
-export function OpeningCover({ opening, onOpen }: OpeningCoverProps) {
+export function OpeningCover({ opening, onOpen, onOpened }: OpeningCoverProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const openedRef = useRef(false);
+
+  const finishOpen = useCallback(() => {
+    if (openedRef.current) return;
+    openedRef.current = true;
+    onOpened();
+  }, [onOpened]);
+
+  function playCoverVideo() {
+    const video = videoRef.current;
+    if (!video) {
+      onOpen();
+      return;
+    }
+
+    video.muted = true;
+    const playAttempt = video.play();
+    onOpen();
+    if (playAttempt) {
+      void playAttempt.catch(() => finishOpen());
+    }
+  }
+
+  useEffect(() => {
+    if (!opening) return;
+    const video = videoRef.current;
+    if (!video) {
+      finishOpen();
+      return;
+    }
+    if (video.paused) {
+      void video.play().catch(() => finishOpen());
+    }
+  }, [opening, finishOpen]);
+
   return (
-    <section className={`cover${opening ? " is-opening" : ""}`} aria-label="Invitation cover">
+    <section
+      className={`cover has-video${opening ? " is-opening" : ""}`}
+      aria-label="Invitation cover"
+      onClick={() => {
+        if (!opening) playCoverVideo();
+      }}
+    >
       <div className="stage">
-        <div className="lining" aria-hidden="true" />
+        <video
+          ref={videoRef}
+          className="cover-video"
+          src={eventConfig.coverVideoSrc}
+          poster={eventConfig.coverPosterSrc}
+          width={576}
+          height={1024}
+          playsInline
+          muted
+          preload="auto"
+          controls={false}
+          disablePictureInPicture
+          onEnded={() => {
+            if (opening) finishOpen();
+          }}
+          onError={() => {
+            if (opening) finishOpen();
+          }}
+        >
+          Your browser does not support the video tag.
+        </video>
 
-        {eventConfig.invitationArtSrc ? (
-          <div className="cover-peek" aria-hidden="true">
-            <Image
-              src={eventConfig.invitationArtSrc}
-              alt=""
-              width={612}
-              height={437}
-              className="cover-peek-art"
-            />
-          </div>
-        ) : null}
-
-        <div className="flaps" aria-hidden="true">
-          <div className="flap flap-bottom" />
-          <div className="flap flap-left" />
-          <div className="flap flap-right" />
-          <div className="flap flap-top" />
-          <svg className="seams" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d="M0 0 L100 100 M100 0 L0 100" vectorEffect="non-scaling-stroke" />
-          </svg>
-        </div>
-
-        <RoseSpray className="spray spray-left" />
-        <RoseSpray className="spray spray-right" />
-        <PetalField />
+        <div className="cover-shade" aria-hidden="true" />
 
         <header className="cover-intro">
           <p className="cover-salutation">{eventConfig.coverMessage[0]}</p>
@@ -45,23 +85,24 @@ export function OpeningCover({ opening, onOpen }: OpeningCoverProps) {
             <span className="cover-quote-lead">{eventConfig.coverMessage[1]}</span>
             <span className="cover-quote-accent">{eventConfig.coverMessage[2]}</span>
           </p>
-        </header>
-
-        <div className="cover-crest">
           <p className="cover-names">
             <span>{eventConfig.couple.first}</span>
             <span className="cover-amp">&</span>
             <span>{eventConfig.couple.second}</span>
           </p>
-        </div>
-
-        <button type="button" className="seal" onClick={onOpen} disabled={opening} aria-label="Open invitation">
-          <PearlSeal />
-        </button>
+        </header>
 
         <div className="cover-lower">
           <div className="cover-action">
-            <button type="button" className="open-invitation" onClick={onOpen} disabled={opening}>
+            <button
+              type="button"
+              className="open-invitation"
+              disabled={opening}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (!opening) playCoverVideo();
+              }}
+            >
               <span className="open-main">{opening ? "Opening" : "Open Invitation"}</span>
               <span className="open-sub">{opening ? "Lifting the Flap" : "Tap to Lift the Flap"}</span>
             </button>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { eventConfig } from "@/config/event";
 import { formatDisplayName, formatHandle } from "@/lib/instagram";
-import { messageFor } from "@/lib/messages";
+import { deskMessageFor } from "@/lib/messages";
 import type { GuestStats, InstagramAccountRecord, RsvpRecord } from "@/types/rsvp";
 
 type DeskData = {
@@ -158,7 +158,7 @@ export function Dashboard() {
       const response = await fetch(`/api/admin/rsvps/${pendingDelete.id}`, { method: "DELETE" });
       const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !body?.ok) {
-        setDeleteError(messageFor(body?.error, "The reply could not be removed."));
+        setDeleteError(deskMessageFor(body?.error, "The reply could not be removed."));
         setDeleting(false);
         return;
       }
@@ -220,7 +220,7 @@ export function Dashboard() {
       {status === "error" ? (
         <section className="desk-panel" role="alert">
           <h2>The guest list could not be read</h2>
-          <p>{messageFor(error, "Check the Apps Script connection and try again.")}</p>
+          <p>{deskMessageFor(error, "Check the Apps Script connection and try again.")}</p>
           <button type="button" className="confirm-button" onClick={() => setReloadKey((value) => value + 1)}>
             Try again
           </button>

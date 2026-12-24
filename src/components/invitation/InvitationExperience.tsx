@@ -12,7 +12,7 @@ type InvitationExperienceProps = {
   weekday: string;
 };
 
-const OPENING_MS = 2500;
+const OPENING_FALLBACK_MS = 7000;
 
 export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }: InvitationExperienceProps) {
   const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
@@ -21,7 +21,7 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
 
   useEffect(() => {
     if (phase !== "opening") return;
-    const timer = window.setTimeout(() => setPhase("open"), OPENING_MS);
+    const timer = window.setTimeout(() => setPhase("open"), OPENING_FALLBACK_MS);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
@@ -37,6 +37,10 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
       return;
     }
     setPhase("opening");
+  }
+
+  function finishOpening() {
+    setPhase("open");
   }
 
   const showDocument = phase !== "closed";
@@ -59,7 +63,11 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
         </div>
       ) : null}
       {showCover ? (
-        <OpeningCover opening={phase === "opening"} onOpen={openInvitation} />
+        <OpeningCover
+          opening={phase === "opening"}
+          onOpen={openInvitation}
+          onOpened={finishOpening}
+        />
       ) : null}
     </main>
   );

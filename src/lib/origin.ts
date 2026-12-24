@@ -1,13 +1,32 @@
-export function isSameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
+function requestHost(request: Request) {
   const hostHeader = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!origin || !hostHeader) return false;
+  return hostHeader?.split(",")[0]?.trim() || null;
+}
 
+function hostFromUrl(value: string | null) {
+  if (!value) return null;
   try {
-    return new URL(origin).host === hostHeader.split(",")[0]?.trim();
+    return new URL(value).host;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function isSameOrigin(request: Request) {
+  const host = requestHost(request);
+  if (!host) return false;
+
+  const originHost = hostFromUrl(request.headers.get("origin"));
+  if (originHost) return originHost === host;
+
+  // Browsers omit Origin on same-origin GET/HEAD fetches. Fall back to
+  // Fetch Metadata, then Referer, so the host desk can read the guest list.
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite === "same-origin") return true;
+  if (fetchSite === "cross-site" || fetchSite === "same-site" || fetchSite === "none") return false;
+
+  const refererHost = hostFromUrl(request.headers.get("referer"));
+  return refererHost === host;
 }
 
 export function clientIp(request: Request) {

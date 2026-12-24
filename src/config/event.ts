@@ -19,6 +19,9 @@ export const eventConfig = {
   musicVolume: 0.34,
   /** Couple photo shown when the flap opens and on the invitation. */
   invitationArtSrc: "/images/main.jpeg",
+  /** Opening cover video. Plays when a guest taps anywhere on the cover. */
+  coverVideoSrc: "/video/cover-open.mp4?v=5",
+  coverPosterSrc: "/video/cover-open.jpg?v=5",
   /** Lady Whistledown mark shown at the top of the opened invitation. */
   societyPapersSrc: "/images/lady_whistl.png",
   /**

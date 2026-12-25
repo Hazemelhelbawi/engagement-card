@@ -50,6 +50,9 @@ export function OpeningCover({ opening, onOpen, onOpened }: OpeningCoverProps) {
     <section
       className={`cover has-video${opening ? " is-opening" : ""}`}
       aria-label="Invitation cover"
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.detail > 1) event.preventDefault();
+      }}
       onClick={() => {
         if (!opening) playCoverVideo();
       }}

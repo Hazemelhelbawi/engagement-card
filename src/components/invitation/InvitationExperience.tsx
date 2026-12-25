@@ -26,7 +26,9 @@ export function InvitationExperience({ timeLabel, dateFull, dateShort, weekday }
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "open") headingRef.current?.focus();
+    if (phase !== "open") return;
+    const frame = window.requestAnimationFrame(() => headingRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
   }, [phase]);
 
   function openInvitation() {

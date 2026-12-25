@@ -813,6 +813,12 @@ button:disabled { cursor: wait; opacity: 0.7; }
   font-size: clamp(3.1rem, 14vw, 4.2rem);
   line-height: 0.92;
 }
+
+/* Programmatic focus after open — keep for screen readers, hide the flash */
+.announcement h1:focus,
+.announcement h1:focus-visible {
+  outline: none;
+}
 .ampersand {
   font-size: 0.48em;
   line-height: 1;

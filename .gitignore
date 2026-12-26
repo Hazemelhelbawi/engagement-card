@@ -43,3 +43,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# opening video working copies (final cover2.mp4 is committed)
+public/video/cover2-source.mp4
+public/video/_cover2_composite.avi
+
+scripts/__pycache__/

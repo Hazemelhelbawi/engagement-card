@@ -20,8 +20,17 @@ export const eventConfig = {
   /** Couple photo shown when the flap opens and on the invitation. */
   invitationArtSrc: "/images/main.jpeg",
   /** Opening cover video. Plays when a guest taps anywhere on the cover. */
-  coverVideoSrc: "/video/cover-open.mp4?v=5",
-  coverPosterSrc: "/video/cover-open.jpg?v=5",
+  coverVideoSrc: "/video/cover2.mp4?v=9",
+  /** Couple photo in the framed “moment” after the envelope opens. */
+  coverCardSrc: "/images/cover.jpeg",
+  /** Pause video when the envelope is open. */
+  coverCardPauseSec: 7.4,
+  /** Framed photo card rises into view. */
+  coverPhotoEnterSec: 1.15,
+  /** Pause on the photo before the full invitation. */
+  coverCardDurationSec: 3.4,
+  /** Handoff into the invitation document. */
+  coverCardExitSec: 0.8,
   /** Lady Whistledown mark shown at the top of the opened invitation. */
   societyPapersSrc: "/images/lady_whistl.png",
   /**
